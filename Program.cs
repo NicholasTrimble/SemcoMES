@@ -22,6 +22,10 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 .AddEntityFrameworkStores<ApplicationDbContext>()
 .AddUserValidator<FlaktgroupEmailValidator>(); // Enforce @flaktgroup.com emails
 
+
+builder.Services.AddScoped<SemcoMes.Services.EpicorSyncService>();
+
+
 builder.Services.AddHttpClient();
 builder.Services.AddSignalR();
 
@@ -46,7 +50,7 @@ using (var scope = app.Services.CreateScope())
 {
     var services = scope.ServiceProvider;
     var context = services.GetRequiredService<ApplicationDbContext>();
-    context.Database.EnsureCreated();
+    context.Database.Migrate(); // Uses EF Migrations instead of EnsureCreated()
 
     var userManager = services.GetRequiredService<UserManager<IdentityUser>>();
     var adminEmail = "nicholas.trimble@flaktgroup.com";

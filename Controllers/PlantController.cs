@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SemcoMes.Data;
 using SemcoMes.Hubs;
 using SemcoMes.Models;
+using SemcoMes.Services;
 
 namespace SemcoMes.Controllers
 {
@@ -11,11 +12,13 @@ namespace SemcoMes.Controllers
     {
         private readonly ApplicationDbContext _db;
         private readonly IHubContext<ShopFloorHub> _hub;
+        private readonly EpicorSyncService _epicor;
 
-        public PlantController(ApplicationDbContext db, IHubContext<ShopFloorHub> hub)
+        public PlantController(ApplicationDbContext db, IHubContext<ShopFloorHub> hub, EpicorSyncService epicor)
         {
             _db = db;
             _hub = hub;
+            _epicor = epicor;
         }
 
         // GET: /Plant/Dashboard?plantCode=PTJ
@@ -50,8 +53,21 @@ namespace SemcoMes.Controllers
         [HttpPost]
         public async Task<IActionResult> DispatchJob(int jobId, int cellId, int operationId)
         {
-            var job = await _db.JobOrders.FindAsync(jobId);
+            var job = await _db.JobOrders.Include(j => j.BomItems).FirstOrDefaultAsync(j => j.Id == jobId);
             if (job == null) return NotFound();
+
+            // Pull fresh Epicor Operations & BOMs if none are attached yet
+            if (!job.BomItems.Any())
+            {
+                try
+                {
+                    await _epicor.HydrateJobOperationsAndBomAsync(job.Id);
+                }
+                catch
+                {
+                    // Allow dispatch to proceed if testing offline or with local dummy jobs
+                }
+            }
 
             job.AssignedWorkCellId = cellId;
             job.CurrentOperationId = operationId;
@@ -87,5 +103,67 @@ namespace SemcoMes.Controllers
             if (plant == null) return NotFound();
             return View(plant);
         }
+
+        // GET: /Plant/EpicorJobs?plantCode=PTJ
+        public async Task<IActionResult> EpicorJobs(string plantCode = "PTJ")
+        {
+            plantCode = plantCode.ToUpper();
+            ViewBag.PlantCode = plantCode;
+
+            try
+            {
+                var availableJobs = await _epicor.FetchAvailableEpicorJobsAsync(plantCode);
+                return View(availableJobs);
+            }
+            catch (Exception ex)
+            {
+                ViewBag.Error = $"Could not reach Epicor BAQ service: {ex.Message}";
+                return View(new List<EpicorJobDto>());
+            }
+        }
+
+        // POST: /Plant/ImportEpicorJob
+        [HttpPost]
+        public async Task<IActionResult> ImportEpicorJob(string plantCode, SemcoMes.Services.EpicorJobDto job)
+        {
+            try
+            {
+                bool added = await _epicor.ImportJobFromDtoAsync(plantCode, job);
+                if (added)
+                    TempData["Message"] = $"Pulled Job {job.JobHead_JobNum} into {plantCode} Supervisor Dispatch Queue.";
+                else
+                    TempData["Error"] = $"Job {job.JobHead_JobNum} is already in the queue or invalid.";
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"Failed to pull Job {job.JobHead_JobNum}: {ex.Message}";
+            }
+
+            return RedirectToAction(nameof(Dashboard), new { plantCode });
+        }
+
+        // POST: Supervisor removes a job from the local MES queue/floor
+        [HttpPost]
+        public async Task<IActionResult> DeleteJob(int jobId)
+        {
+            var job = await _db.JobOrders
+                .Include(j => j.BomItems)
+                .FirstOrDefaultAsync(j => j.Id == jobId);
+
+            if (job == null) return NotFound();
+
+            string plantCode = job.PlantCode;
+            string jobNum = job.JobNum;
+
+            _db.JobBomItems.RemoveRange(job.BomItems);
+            _db.JobOrders.Remove(job);
+            await _db.SaveChangesAsync();
+
+            await _hub.Clients.Group(plantCode).SendAsync("BoardUpdated", $"Job {jobNum} removed.");
+            TempData["Message"] = $"Removed Job {jobNum} from {plantCode}.";
+            return RedirectToAction(nameof(Dashboard), new { plantCode });
+        }
+
+
     }
 }

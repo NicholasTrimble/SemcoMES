@@ -1,0 +1,103 @@
+@model List<SemcoMes.Services.EpicorJobDto>
+@{
+    string plantCode = ViewBag.PlantCode ?? "PTJ";
+    ViewData["Title"] = $"{plantCode} — Available Epicor Jobs";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">@plantCode — Available Epicor Jobs</h2>
+        <p class="text-muted mb-0">Live query from Epicor BAQ (<code>@(plantCode == "MOR" ? "Mevisio_JobsMOR" : "Mevisio_Jobs")</code>).</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="EpicorJobs" asp-route-plantCode="PTJ" class="btn @(plantCode == "PTJ" ? "btn-primary" : "btn-outline-primary")">PTJ BAQ</a>
+        <a asp-action="EpicorJobs" asp-route-plantCode="MOR" class="btn @(plantCode == "MOR" ? "btn-info text-dark fw-bold" : "btn-outline-dark")">MOR BAQ</a>
+        <a asp-action="Dashboard" asp-route-plantCode="@plantCode" class="btn btn-secondary">Back to Dispatch</a>
+    </div>
+</div>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null || ViewBag.Error != null)
+{
+    <div class="alert alert-danger">@(TempData["Error"] ?? ViewBag.Error)</div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center gap-2">
+        <span><strong>@Model.Count</strong> Available Jobs in Epicor</span>
+        <input type="text" id="jobFilter" class="form-control form-control-sm" style="width: 260px;" placeholder="Search Job #, Part, or Unit Tag..." onkeyup="filterJobs()" />
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive" style="max-height: 75vh;">
+            <table class="table table-hover table-sm align-middle mb-0" id="epicorTable">
+                <thead class="table-light sticky-top">
+                    <tr>
+                        <th>Job #</th>
+                        <th>Part # (Rev)</th>
+                        <th>Description</th>
+                        <th>Unit Tag</th>
+                        <th>Qty</th>
+                        <th>Due</th>
+                        <th>Pri</th>
+                        <th class="text-end position-sticky end-0 bg-light shadow-sm" style="z-index: 2;">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var job in Model)
+                    {
+                        <tr>
+                            <td class="fw-bold text-primary text-nowrap">@job.JobHead_JobNum</td>
+                            <td class="text-nowrap">@job.JobHead_PartNum <small class="text-muted">@job.JobHead_RevisionNum</small></td>
+                            <td class="text-truncate" style="max-width: 220px;" title="@job.JobHead_PartDescription">
+                                @job.JobHead_PartDescription
+                            </td>
+                            <td class="text-nowrap"><span class="badge bg-secondary">@(job.OrderRel_UnitTag_c ?? "-")</span></td>
+                            <td>@job.JobHead_ProdQty.ToString("0.##")</td>
+                            <td class="text-nowrap">@(job.JobHead_DueDate?.ToString("MM/dd/yy") ?? "-")</td>
+                            <td>@(job.JobHead_SchedPriority?.ToString() ?? "-")</td>
+                            <td class="text-end position-sticky end-0 bg-white shadow-sm text-nowrap">
+                                <form asp-action="ImportEpicorJob" method="post" class="d-inline">
+                                    <input type="hidden" name="plantCode" value="@plantCode" />
+                                    <input type="hidden" name="JobHead_JobNum" value="@job.JobHead_JobNum" />
+                                    <input type="hidden" name="JobHead_RevisionNum" value="@job.JobHead_RevisionNum" />
+                                    <input type="hidden" name="JobHead_PartNum" value="@job.JobHead_PartNum" />
+                                    <input type="hidden" name="JobHead_PartDescription" value="@job.JobHead_PartDescription" />
+                                    <input type="hidden" name="JobHead_ProdQty" value="@job.JobHead_ProdQty" />
+                                    <input type="hidden" name="OrderRel_UnitTag_c" value="@job.OrderRel_UnitTag_c" />
+                                    <input type="hidden" name="JobHead_DueDate" value="@job.JobHead_DueDate?.ToString("o")" />
+                                    <input type="hidden" name="JobHead_SchedCode" value="@job.JobHead_SchedCode" />
+                                    <input type="hidden" name="JobHead_SchedPriority" value="@job.JobHead_SchedPriority" />
+                                    <button type="submit" class="btn btn-sm btn-primary fw-bold">
+                                        <i class="bi bi-arrow-right-circle me-1"></i> Pull Job
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                No unimported Epicor jobs found.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function filterJobs() {
+            const q = document.getElementById("jobFilter").value.toLowerCase();
+            document.querySelectorAll("#epicorTable tbody tr").forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(q) ? "" : "none";
+            });
+        }
+    </script>
+}

@@ -53,14 +53,19 @@ namespace SemcoMes.Models
         public string? ImageUrl { get; set; }
     }
 
-    public class JobOrder // Fed from Epicor BAQ
+    public class JobOrder // Fed from Mevisio_Jobs / Mevisio_JobsMOR
     {
         public int Id { get; set; }
-        [Required] public string JobNum { get; set; } = string.Empty;
-        [Required] public string PartNum { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public int Quantity { get; set; }
-        public string PlantCode { get; set; } = string.Empty;
+        [Required] public string JobNum { get; set; } = string.Empty;        // JobHead_JobNum
+        public string? RevisionNum { get; set; }                              // JobHead_RevisionNum
+        [Required] public string PartNum { get; set; } = string.Empty;       // JobHead_PartNum
+        public string Description { get; set; } = string.Empty;               // JobHead_PartDescription
+        public decimal Quantity { get; set; }                                 // JobHead_ProdQty
+        public string? UnitTag { get; set; }                                  // OrderRel_UnitTag_c
+        public DateTime? DueDate { get; set; }                                // JobHead_DueDate
+        public string? SchedCode { get; set; }                                // JobHead_SchedCode
+        public string? SchedPriority { get; set; }                            // JobHead_SchedPriority
+        public string PlantCode { get; set; } = string.Empty;                 // "PTJ" or "MOR"
 
         // Current Routing State (Null until Supervisor dispatches it)
         public int? AssignedWorkCellId { get; set; }
@@ -73,15 +78,19 @@ namespace SemcoMes.Models
         public List<JobBomItem> BomItems { get; set; } = new();
     }
 
-    public class JobBomItem
+    public class JobBomItem // Fed from Mevisio_JobMtl
     {
         public int Id { get; set; }
         public int JobOrderId { get; set; }
         public JobOrder? JobOrder { get; set; }
-        [Required] public string TargetOpCode { get; set; } = string.Empty; // Ties BOM item to specific Op (e.g. "Op100")
-        [Required] public string ComponentPartNum { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public decimal RequiredQty { get; set; }
+        public int RelatedOperationSeq { get; set; }                          // JobMtl_RelatedOperation
+        [Required] public string TargetOpCode { get; set; } = string.Empty;   // Resolved from JobOper_OpCode
+        public int AssemblySeq { get; set; }                                  // JobMtl_AssemblySeq
+        public string? AssemblyPartNum { get; set; }                          // JobAsmbl_PartNum
+        public int MtlSeq { get; set; }                                       // JobMtl_MtlSeq
+        [Required] public string ComponentPartNum { get; set; } = string.Empty; // JobMtl_PartNum
+        public string Description { get; set; } = string.Empty;               // JobMtl_Description
+        public decimal RequiredQty { get; set; }                              // JobMtl_RequiredQty
         public string Uom { get; set; } = "EA";
     }
 

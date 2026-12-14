@@ -7,7 +7,7 @@ using SemcoMes.Data;
 
 #nullable disable
 
-namespace SemcoMes.Data.Migrations
+namespace SemcoMes.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
     partial class ApplicationDbContextModelSnapshot : ModelSnapshot
@@ -259,6 +259,12 @@ namespace SemcoMes.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AssemblyPartNum")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("AssemblySeq")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ComponentPartNum")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -268,6 +274,12 @@ namespace SemcoMes.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<int>("JobOrderId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MtlSeq")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RelatedOperationSeq")
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal>("RequiredQty")
@@ -291,9 +303,12 @@ namespace SemcoMes.Data.Migrations
                         new
                         {
                             Id = 1,
+                            AssemblySeq = 0,
                             ComponentPartNum = "FRM-AL-900",
                             Description = "Extruded Aluminum Base Rail",
                             JobOrderId = 1,
+                            MtlSeq = 0,
+                            RelatedOperationSeq = 0,
                             RequiredQty = 4m,
                             TargetOpCode = "Op100",
                             Uom = "EA"
@@ -301,9 +316,12 @@ namespace SemcoMes.Data.Migrations
                         new
                         {
                             Id = 2,
+                            AssemblySeq = 0,
                             ComponentPartNum = "ISO-PAD-M12",
                             Description = "Heavy Duty Vibration Isolator",
                             JobOrderId = 1,
+                            MtlSeq = 0,
+                            RelatedOperationSeq = 0,
                             RequiredQty = 8m,
                             TargetOpCode = "Op100",
                             Uom = "EA"
@@ -311,9 +329,12 @@ namespace SemcoMes.Data.Migrations
                         new
                         {
                             Id = 3,
+                            AssemblySeq = 0,
                             ComponentPartNum = "HARN-480V-B",
                             Description = "Main Power Bus Wiring Harness",
                             JobOrderId = 1,
+                            MtlSeq = 0,
+                            RelatedOperationSeq = 0,
                             RequiredQty = 1m,
                             TargetOpCode = "Op200",
                             Uom = "EA"
@@ -339,6 +360,9 @@ namespace SemcoMes.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("INTEGER");
 
@@ -354,8 +378,20 @@ namespace SemcoMes.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Quantity")
-                        .HasColumnType("INTEGER");
+                    b.Property<decimal>("Quantity")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RevisionNum")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SchedCode")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SchedPriority")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UnitTag")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 
@@ -375,7 +411,7 @@ namespace SemcoMes.Data.Migrations
                             JobNum = "114502-1-1",
                             PartNum = "DC-AHU-900",
                             PlantCode = "PTJ",
-                            Quantity = 1
+                            Quantity = 1m
                         },
                         new
                         {
@@ -386,7 +422,7 @@ namespace SemcoMes.Data.Migrations
                             JobNum = "114508-2-1",
                             PartNum = "DC-AHU-1200",
                             PlantCode = "PTJ",
-                            Quantity = 2
+                            Quantity = 2m
                         },
                         new
                         {
@@ -397,7 +433,7 @@ namespace SemcoMes.Data.Migrations
                             JobNum = "114610-1-1",
                             PartNum = "SEM-WHEEL-48",
                             PlantCode = "MOR",
-                            Quantity = 4
+                            Quantity = 4m
                         });
                 });
 
