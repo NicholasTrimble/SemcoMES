@@ -245,8 +245,14 @@ namespace SemcoMes.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Severity")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("ResolutionReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ResolvedBy")
+                        .HasColumnType("TEXT");
 
                     b.HasKey("Id");
 

@@ -101,9 +101,11 @@ namespace SemcoMes.Models
         public string CellName { get; set; } = string.Empty;
         public string OpCode { get; set; } = string.Empty;
         public string JobNum { get; set; } = string.Empty;
-        public string Reason { get; set; } = string.Empty;
-        public AndonSeverity Severity { get; set; } = AndonSeverity.CriticalStop;
-        public bool IsResolved { get; set; }
+        public string Reason { get; set; } = string.Empty; // Initial operator trigger note
+        public string? ResolutionReason { get; set; }      // Supervisor logged root cause / action taken
+        public string? ResolvedBy { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? ResolvedAt { get; set; }
+        public bool IsResolved { get; set; } = false;
     }
 }

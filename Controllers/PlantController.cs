@@ -78,18 +78,94 @@ namespace SemcoMes.Controllers
             return RedirectToAction(nameof(Dashboard), new { plantCode = job.PlantCode });
         }
 
-        // POST: Supervisor resolves an Andon Alert
+        // GET: /Plant/Andons?plantCode=PTJ
+        public async Task<IActionResult> Andons(string plantCode = "PTJ")
+        {
+            plantCode = plantCode.ToUpper();
+            var plant = await _db.Plants
+                .Include(p => p.Lines)
+                    .ThenInclude(l => l.Cells)
+                .Include(p => p.Lines)
+                    .ThenInclude(l => l.Operations)
+                .FirstOrDefaultAsync(p => p.Code == plantCode);
+
+            if (plant == null) return NotFound();
+
+            ViewBag.ActiveAndons = await _db.AndonAlerts
+                .Where(a => a.PlantCode == plantCode && !a.IsResolved)
+                .OrderByDescending(a => a.CreatedAt)
+                .ToListAsync();
+
+            ViewBag.AndonLogs = await _db.AndonAlerts
+                .Where(a => a.PlantCode == plantCode && a.IsResolved)
+                .OrderByDescending(a => a.ResolvedAt ?? a.CreatedAt)
+                .Take(100)
+                .ToListAsync();
+
+            return View(plant);
+        }
+
+        // POST: Supervisor logs root-cause reason and shuts off an active Andon
         [HttpPost]
-        public async Task<IActionResult> ResolveAndon(int alertId)
+        public async Task<IActionResult> ResolveAndon(int alertId, string? resolutionReason, string? returnTo = null)
         {
             var alert = await _db.AndonAlerts.FindAsync(alertId);
             if (alert != null)
             {
                 alert.IsResolved = true;
+                alert.ResolutionReason = string.IsNullOrWhiteSpace(resolutionReason)
+                    ? alert.Reason
+                    : resolutionReason.Trim();
+                alert.ResolvedAt = DateTime.UtcNow;
+                alert.ResolvedBy = User.Identity?.Name ?? "Supervisor";
+
                 await _db.SaveChangesAsync();
                 await _hub.Clients.Group(alert.PlantCode).SendAsync("AndonResolved", alert.Id);
+                TempData["Message"] = $"Andon shut off for {alert.CellName} ({alert.OpCode}) — Logged: {alert.ResolutionReason}";
+
+                if (returnTo == "Andons")
+                    return RedirectToAction(nameof(Andons), new { plantCode = alert.PlantCode });
+
+                return RedirectToAction(nameof(Dashboard), new { plantCode = alert.PlantCode });
             }
-            return Ok();
+
+            return RedirectToAction(nameof(Dashboard));
+        }
+
+
+        // POST: Delete a single Andon log entry (e.g., test alerts)
+        [HttpPost]
+        public async Task<IActionResult> DeleteAndon(int alertId)
+        {
+            var alert = await _db.AndonAlerts.FindAsync(alertId);
+            if (alert == null) return NotFound();
+
+            string plantCode = alert.PlantCode;
+            _db.AndonAlerts.Remove(alert);
+            await _db.SaveChangesAsync();
+
+            await _hub.Clients.Group(plantCode).SendAsync("AndonResolved", alertId);
+            TempData["Message"] = $"Deleted Andon record for {alert.CellName} ({alert.OpCode}).";
+            return RedirectToAction(nameof(Andons), new { plantCode });
+        }
+
+        // POST: Clear all resolved Andon logs for a plant
+        [HttpPost]
+        public async Task<IActionResult> ClearResolvedAndonLogs(string plantCode)
+        {
+            plantCode = plantCode.ToUpper();
+            var resolved = await _db.AndonAlerts
+                .Where(a => a.PlantCode == plantCode && a.IsResolved)
+                .ToListAsync();
+
+            if (resolved.Any())
+            {
+                _db.AndonAlerts.RemoveRange(resolved);
+                await _db.SaveChangesAsync();
+                TempData["Message"] = $"Cleared {resolved.Count} resolved Andon log(s) for {plantCode}.";
+            }
+
+            return RedirectToAction(nameof(Andons), new { plantCode });
         }
 
         // GET: /Plant/Operations?plantCode=PTJ (Drill-down: Line -> Stall -> Op)

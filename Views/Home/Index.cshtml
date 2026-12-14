@@ -1,57 +1,212 @@
 ﻿@{
     ViewData["Title"] = "SEMCO Enterprise Overview";
+    int ptjQueued = ViewBag.PtjQueued ?? 0;
+    int ptjActive = ViewBag.PtjActive ?? 0;
+    int ptjAndons = ViewBag.PtjAndons ?? 0;
+    int ptjCells = ViewBag.PtjCells ?? 0;
+
+    int morQueued = ViewBag.MorQueued ?? 0;
+    int morActive = ViewBag.MorActive ?? 0;
+    int morAndons = ViewBag.MorAndons ?? 0;
+    int morCells = ViewBag.MorCells ?? 0;
+
+    var recentJobs = ViewBag.RecentJobs as List<SemcoMes.Models.JobOrder> ?? new();
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h2 class="fw-bold text-dark mb-0">FläktGroup SEMCO — Enterprise MES</h2>
-        <p class="text-muted mb-0">Select a manufacturing facility below to access floor operations, supervisor dispatch, and Epicor BAQ metrics.</p>
+<!-- FläktGroup SharePoint Textured Bronze Banner -->
+<div class="sp-hero-banner">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+            <div class="text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 1.2px; opacity: 0.85;">
+                FläktGroupHub  •  Local Intranets  •  SEMCO MES
+            </div>
+            <h1 class="fw-bold mb-0 mt-1" style="font-size: 1.65rem; letter-spacing: 0.3px;">SEMCO</h1>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            @if ((ptjAndons + morAndons) > 0)
+            {
+                <span class="badge bg-danger px-3 py-2 fw-bold">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i> @(ptjAndons + morAndons) ACTIVE ANDON
+                </span>
+            }
+            else
+            {
+                <span class="badge bg-dark bg-opacity-50 border border-light border-opacity-25 px-3 py-2">
+                    <i class="bi bi-check-circle-fill text-success me-1"></i> 0 OPEN ANDONS
+                </span>
+            }
+        </div>
     </div>
-    <span class="badge bg-success fs-6 px-3 py-2"><i class="bi bi-broadcast me-1"></i> System Online</span>
+
+    <div class="sp-hero-links">
+        <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="PTJ"><i class="bi bi-speedometer2 me-1"></i>PTJ Dispatch</a>
+        <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="PTJ"><i class="bi bi-diagram-3 me-1"></i>PTJ Floor Stations</a>
+        <a asp-controller="Plant" asp-action="EpicorJobs" asp-route-plantCode="PTJ"><i class="bi bi-cloud-arrow-down me-1"></i>PTJ Epicor BAQ</a>
+        <span class="opacity-25">|</span>
+        <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="MOR"><i class="bi bi-speedometer2 me-1"></i>MOR Dispatch</a>
+        <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="MOR"><i class="bi bi-diagram-3 me-1"></i>MOR Floor Stations</a>
+        <a asp-controller="Plant" asp-action="EpicorJobs" asp-route-plantCode="MOR"><i class="bi bi-cloud-arrow-down me-1"></i>MOR Epicor BAQ</a>
+        <span class="opacity-25">|</span>
+        <a asp-controller="Admin" asp-action="Routing"><i class="bi bi-sliders me-1"></i>Operation Sequencing</a>
+    </div>
 </div>
 
-<div class="row g-4">
-    <!-- Petit Jean Card -->
-    <div class="col-md-6">
-        <div class="card shadow-sm border-0 border-top border-5 border-primary h-100">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h3 class="fw-bold mb-0">Petit Jean (PTJ)</h3>
-                    <span class="badge bg-primary fs-6">Plant 01</span>
-                </div>
-                <p class="text-muted">Datacenter cooling units, custom air handling assemblies, and cell/stall execution workflows.</p>
-                <hr />
-                <div class="d-grid gap-2 d-md-flex mt-4">
-                    <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="PTJ" class="btn btn-primary btn-lg flex-fill">
-                        <i class="bi bi-speedometer2 me-2"></i> Supervisor & Stats
-                    </a>
-                    <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="PTJ" class="btn btn-outline-primary btn-lg flex-fill">
-                        <i class="bi bi-diagram-3 me-2"></i> Floor Operations
-                    </a>
-                </div>
-            </div>
+<!-- Mevisio Dark Slate Board Grid -->
+<div class="mv-board-workspace mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <span class="text-uppercase fw-bold" style="font-size: 0.7rem; letter-spacing: 1px; color: #94A3B8;">FLÄKTGROUP SEMCO</span>
+            <h4 class="fw-bold mb-0">Plant Boards & Live Queues</h4>
         </div>
+        <a asp-controller="Plant" asp-action="EpicorJobs" asp-route-plantCode="PTJ" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-plus-lg me-1"></i> Pull Epicor Jobs
+        </a>
     </div>
 
-    <!-- Morrilton Card -->
-    <div class="col-md-6">
-        <div class="card shadow-sm border-0 border-top border-5 border-info h-100">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h3 class="fw-bold mb-0">Morrilton (MOR)</h3>
-                    <span class="badge bg-info text-dark fs-6">Plant 02</span>
-                </div>
-                <p class="text-muted">Enthalpy energy recovery wheels, fabrication lines, and sequential routing stations.</p>
-                <hr />
-                <div class="d-grid gap-2 d-md-flex mt-4">
-                    <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="MOR" class="btn btn-info text-dark fw-bold btn-lg flex-fill">
-                        <i class="bi bi-speedometer2 me-2"></i> Supervisor & Stats
-                    </a>
-                    <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="MOR" class="btn btn-outline-dark btn-lg flex-fill">
-                        <i class="bi bi-diagram-3 me-2"></i> Floor Operations
-                    </a>
-                </div>
+    <div class="mv-board-grid">
+        <!-- PTJ Dispatch Tile (Mevisio Sky-Blue Gradient) -->
+        <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="PTJ" class="mv-tile-card mv-grad-blue">
+            <div>
+                <div class="mv-tile-title">PTJ — Supervisor Dispatch</div>
+                <div class="mv-tile-meta">@ptjCells WORK CELLS • PETIT JEAN</div>
             </div>
-        </div>
+            <div class="d-flex justify-content-between align-items-end">
+                <div>
+                    <div class="mv-tile-stat">@ptjActive</div>
+                    <div class="mv-tile-meta mt-1">ACTIVE • @ptjQueued QUEUED</div>
+                </div>
+                <i class="bi bi-three-dots fs-4 opacity-75"></i>
+            </div>
+        </a>
+
+        <!-- PTJ Operations Tile (Mevisio Emerald Green Gradient) -->
+        <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="PTJ" class="mv-tile-card mv-grad-green">
+            <div>
+                <div class="mv-tile-title">PTJ — Floor Execution</div>
+                <div class="mv-tile-meta">DATACENTER & CUSTOM AHU</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-end">
+                <div class="mv-tile-meta">LAUNCH OPERATOR TERMINAL</div>
+                <i class="bi bi-arrow-right-circle fs-4 opacity-90"></i>
+            </div>
+        </a>
+
+        <!-- MOR Dispatch Tile (Mevisio Plum Gradient) -->
+        <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="MOR" class="mv-tile-card mv-grad-plum">
+            <div>
+                <div class="mv-tile-title">MOR — Supervisor Dispatch</div>
+                <div class="mv-tile-meta">@morCells WORK CELLS • MORRILTON</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-end">
+                <div>
+                    <div class="mv-tile-stat">@morActive</div>
+                    <div class="mv-tile-meta mt-1">ACTIVE • @morQueued QUEUED</div>
+                </div>
+                <i class="bi bi-three-dots fs-4 opacity-75"></i>
+            </div>
+        </a>
+
+        <!-- MOR Operations Tile (Mevisio Amber-Gold Gradient) -->
+        <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="MOR" class="mv-tile-card mv-grad-amber">
+            <div>
+                <div class="mv-tile-title">MOR — Floor Execution</div>
+                <div class="mv-tile-meta">WHEELS & FABRICATION LINES</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-end">
+                <div class="mv-tile-meta">LAUNCH OPERATOR TERMINAL</div>
+                <i class="bi bi-arrow-right-circle fs-4 opacity-90"></i>
+            </div>
+        </a>
+
+        <!-- Epicor BAQ Connector Tile -->
+        <a asp-controller="Plant" asp-action="EpicorJobs" asp-route-plantCode="PTJ" class="mv-tile-card mv-grad-teal">
+            <div>
+                <div class="mv-tile-title">Epicor Kinetic BAQ</div>
+                <div class="mv-tile-meta">MEVISIO_JOBS & JOBMTL SYNC</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-end">
+                <div class="mv-tile-meta">BROWSE & HYDRATE JOBS</div>
+                <i class="bi bi-cloud-arrow-down fs-4 opacity-90"></i>
+            </div>
+        </a>
+
+        <!-- Routing & Admin Tile -->
+        <a asp-controller="Admin" asp-action="Routing" class="mv-tile-card mv-grad-slate">
+            <div>
+                <div class="mv-tile-title">Routing & Work Steps</div>
+                <div class="mv-tile-meta">OP CODES & BARTENDER CONFIG</div>
+            </div>
+            <div class="d-flex justify-content-between align-items-end">
+                <div class="mv-tile-meta">ADMINISTRATION</div>
+                <i class="bi bi-sliders fs-4 opacity-90"></i>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Live Cross-Plant Job Ledger (SharePoint List / Mevisio Detail Table Style) -->
+<div class="mv-card">
+    <div class="mv-card-header">
+        <span class="mv-micro-label mb-0">
+            <i class="bi bi-list-task me-1 text-dark"></i> Live Plant Job Ledger (PTJ & MOR)
+        </span>
+        <span class="mv-pill-tag">@recentJobs.Count Open in MES</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table mv-table align-middle">
+            <thead>
+                <tr>
+                    <th>Plant</th>
+                    <th>Job #</th>
+                    <th>Part #</th>
+                    <th>Description</th>
+                    <th>Unit Tag</th>
+                    <th>Cell / Stall</th>
+                    <th>Operation</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var job in recentJobs)
+                {
+                    <tr>
+                        <td><span class="mv-pill-tag">@job.PlantCode</span></td>
+                        <td class="fw-bold">@job.JobNum</td>
+                        <td>@job.PartNum</td>
+                        <td class="text-truncate" style="max-width: 240px;">@job.Description</td>
+                        <td>@(job.UnitTag ?? "-")</td>
+                        <td>@(job.AssignedWorkCell?.Name ?? "-")</td>
+                        <td>
+                            @if (job.CurrentOperation != null)
+                            {
+                                <span class="mv-pill-op">@job.CurrentOperation.OpCode • @job.CurrentOperation.Name</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+                        <td>
+                            @if (job.AssignedWorkCellId != null)
+                            {
+                                <span class="badge bg-success">ON FLOOR</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">QUEUED</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (!recentJobs.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            No jobs pulled into SQLite yet. Open <strong>PTJ Epicor BAQ</strong> or <strong>MOR Epicor BAQ</strong> to import jobs.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
 </div>

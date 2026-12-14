@@ -1,24 +1,39 @@
-using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using SemcoMes.Models;
+using Microsoft.EntityFrameworkCore;
+using SemcoMes.Data;
 
-namespace SemcoMes.Controllers;
-
-public class HomeController : Controller
+namespace SemcoMes.Controllers
 {
-    public IActionResult Index()
+    public class HomeController : Controller
     {
-        return View();
-    }
+        private readonly ApplicationDbContext _db;
 
-    public IActionResult Privacy()
-    {
-        return View();
-    }
+        public HomeController(ApplicationDbContext db)
+        {
+            _db = db;
+        }
 
-    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
-    {
-        return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        public async Task<IActionResult> Index()
+        {
+            ViewBag.PtjQueued = await _db.JobOrders.CountAsync(j => j.PlantCode == "PTJ" && j.AssignedWorkCellId == null && !j.IsCompleted);
+            ViewBag.PtjActive = await _db.JobOrders.CountAsync(j => j.PlantCode == "PTJ" && j.AssignedWorkCellId != null && !j.IsCompleted);
+            ViewBag.PtjAndons = await _db.AndonAlerts.CountAsync(a => a.PlantCode == "PTJ" && !a.IsResolved);
+            ViewBag.PtjCells = await _db.WorkCells.CountAsync(c => c.ProductionLine!.Plant!.Code == "PTJ");
+
+            ViewBag.MorQueued = await _db.JobOrders.CountAsync(j => j.PlantCode == "MOR" && j.AssignedWorkCellId == null && !j.IsCompleted);
+            ViewBag.MorActive = await _db.JobOrders.CountAsync(j => j.PlantCode == "MOR" && j.AssignedWorkCellId != null && !j.IsCompleted);
+            ViewBag.MorAndons = await _db.AndonAlerts.CountAsync(a => a.PlantCode == "MOR" && !a.IsResolved);
+            ViewBag.MorCells = await _db.WorkCells.CountAsync(c => c.ProductionLine!.Plant!.Code == "MOR");
+
+            ViewBag.RecentJobs = await _db.JobOrders
+                .Include(j => j.AssignedWorkCell)
+                .Include(j => j.CurrentOperation)
+                .Where(j => !j.IsCompleted)
+                .OrderByDescending(j => j.Id)
+                .Take(8)
+                .ToListAsync();
+
+            return View();
+        }
     }
 }

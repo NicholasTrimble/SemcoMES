@@ -5,35 +5,118 @@
     var activeJobs = ViewBag.ActiveJobs as List<SemcoMes.Models.JobOrder> ?? new();
     var allCells = Model.Lines.SelectMany(l => l.Cells).OrderBy(c => c.Name).ToList();
     var allOps = Model.Lines.SelectMany(l => l.Operations).OrderBy(o => o.SequenceOrder).ToList();
+    var activeAndons = ViewBag.ActiveAndons as List<SemcoMes.Models.AndonAlert> ?? new();
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="mes-page-header">
     <div>
-        <h2 class="fw-bold mb-0">@Model.Name (@Model.Code) — Supervisor Dispatch</h2>
-        <p class="text-muted mb-0">Assign imported Epicor jobs to floor cells/stalls and routing operations.</p>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="mv-pill-tag">@Model.Code</span>
+            <span class="mv-micro-label">Supervisor Control Board</span>
+        </div>
+        <h1 class="mes-page-title">@Model.Name — Supervisor Dispatch</h1>
+        <p class="mes-page-subtitle">Assign imported Epicor jobs to floor cells/stalls and routing operations.</p>
     </div>
-    <a asp-action="EpicorJobs" asp-route-plantCode="@Model.Code" class="btn btn-primary fw-bold">
-        <i class="bi bi-cloud-arrow-down me-1"></i> Browse & Import Epicor Jobs
-    </a>
+    <div class="d-flex gap-2">
+        <a asp-action="Operations" asp-route-plantCode="@Model.Code" class="btn btn-outline-secondary">
+            <i class="bi bi-diagram-3 me-1"></i> Floor View
+        </a>
+        <a asp-action="EpicorJobs" asp-route-plantCode="@Model.Code" class="btn btn-fg-primary">
+            <i class="bi bi-cloud-arrow-down me-1"></i> Browse & Import Epicor Jobs
+        </a>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Andons" asp-route-plantCode="@Model.Code" class="btn @(activeAndons.Any() ? "btn-mv-red" : "btn-outline-dark")">
+            <i class="bi bi-exclamation-octagon-fill me-1"></i> Andon Board & Logs
+            @if (activeAndons.Any())
+            {
+                <span class="badge bg-white text-danger ms-1">@activeAndons.Count</span>
+            }
+        </a>
+        <a asp-action="Operations" asp-route-plantCode="@Model.Code" class="btn btn-outline-secondary">
+            <i class="bi bi-diagram-3 me-1"></i> Floor View
+        </a>
+        <a asp-action="EpicorJobs" asp-route-plantCode="@Model.Code" class="btn btn-fg-primary">
+            <i class="bi bi-cloud-arrow-down me-1"></i> Browse & Import Epicor Jobs
+        </a>
+    </div>
+
 </div>
 
 @if (TempData["Message"] != null)
 {
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        @TempData["Message"]
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>@TempData["Message"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
 
-<!-- 1. UNASSIGNED QUEUE (Imported from Epicor, ready to assign) -->
-<div class="card shadow-sm mb-4">
-    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-inbox me-2"></i>Unassigned Job Queue (@unassignedJobs.Count)</span>
-        <span class="badge bg-warning text-dark">Awaiting Operation Assignment</span>
+
+@if (activeAndons.Any())
+{
+    <div class="mv-card mb-4" style="border: 2px solid var(--mv-red);">
+        <div class="mv-card-header text-white" style="background-color: var(--mv-red);">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                <span class="mv-micro-label text-white mb-0">ACTIVE ANDON ALERTS GOING OFF (@activeAndons.Count)</span>
+            </div>
+            <a asp-action="Andons" asp-route-plantCode="@Model.Code" class="btn btn-sm btn-light text-danger fw-bold">
+                Open Full Andon & Logs Page <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+        <div class="table-responsive">
+            <table class="table mv-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Station / Cell</th>
+                        <th>Operation</th>
+                        <th>Job #</th>
+                        <th>Operator Note</th>
+                        <th>Time Active</th>
+                        <th style="min-width: 360px;">Log Root Cause & Shut Off</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var alert in activeAndons)
+                    {
+                        var elapsed = DateTime.UtcNow - alert.CreatedAt;
+                        <tr style="background-color: var(--mv-red-bg);">
+                            <td class="fw-bold text-dark">@alert.CellName</td>
+                            <td><span class="badge bg-danger">@alert.OpCode</span></td>
+                            <td class="fw-bold">@alert.JobNum</td>
+                            <td class="text-danger fw-semibold">@alert.Reason</td>
+                            <td class="text-nowrap fw-semibold text-danger">@((int)elapsed.TotalMinutes)m ago</td>
+                            <td>
+                                <form asp-action="ResolveAndon" method="post" class="d-flex gap-2 align-items-center">
+                                    <input type="hidden" name="alertId" value="@alert.Id" />
+                                    <input type="hidden" name="returnTo" value="Dashboard" />
+                                    <input type="text" name="resolutionReason" class="form-control form-control-sm"
+                                           placeholder="Log reason (e.g., Restocked part, Tooling reset)..." required />
+                                    <button type="submit" class="btn btn-sm btn-mv-green text-nowrap">
+                                        <i class="bi bi-power me-1"></i> Shut Off Andon
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
-    <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+}
+
+<!-- 1. UNASSIGNED QUEUE -->
+<div class="mv-card mb-4">
+    <div class="mv-card-header-dark">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-inbox-fill text-warning"></i>
+            <span class="mv-micro-label mb-0">Unassigned Job Queue (@unassignedJobs.Count)</span>
+        </div>
+        <span class="badge bg-warning text-dark fw-bold" style="font-size: 0.7rem;">AWAITING ASSIGNMENT</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table mv-table align-middle">
+            <thead>
                 <tr>
                     <th>Job #</th>
                     <th>Part #</th>
@@ -41,27 +124,25 @@
                     <th>Unit Tag</th>
                     <th>Qty</th>
                     <th>Due Date</th>
-                    <th>Assign Cell / Stall</th>
-                    <th>Starting Operation</th>
-                    <th>Action</th>
+                    <th style="min-width: 420px;">Assign Cell / Stall & Starting Operation</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var job in unassignedJobs)
                 {
                     <tr>
-                        <td class="fw-bold text-primary">@job.JobNum</td>
-                        <td>@job.PartNum</td>
-                        <td>@job.Description</td>
-                        <td><span class="badge bg-secondary">@(job.UnitTag ?? "-")</span></td>
+                        <td class="fw-bold text-dark text-nowrap">@job.JobNum</td>
+                        <td class="text-nowrap">@job.PartNum</td>
+                        <td class="text-truncate" style="max-width: 220px;" title="@job.Description">@job.Description</td>
+                        <td><span class="mv-pill-tag">@(job.UnitTag ?? "-")</span></td>
                         <td>@job.Quantity.ToString("0.##")</td>
-                        <td>@(job.DueDate?.ToString("MM/dd/yyyy") ?? "-")</td>
-                        <td colspan="3">
+                        <td class="text-nowrap">@(job.DueDate?.ToString("MM/dd/yyyy") ?? "-")</td>
+                        <td>
                             <div class="d-flex gap-2 align-items-center">
                                 <form asp-action="DispatchJob" method="post" class="d-flex gap-2 align-items-center flex-grow-1">
                                     <input type="hidden" name="jobId" value="@job.Id" />
                                     <select name="cellId" class="form-select form-select-sm" required>
-                                        <option value="">-- Select Cell/Stall --</option>
+                                        <option value="">-- Cell/Stall --</option>
                                         @foreach (var line in Model.Lines)
                                         {
                                             <optgroup label="@line.Name">
@@ -73,7 +154,7 @@
                                         }
                                     </select>
                                     <select name="operationId" class="form-select form-select-sm" required>
-                                        <option value="">-- Select Operation --</option>
+                                        <option value="">-- Operation --</option>
                                         @foreach (var line in Model.Lines)
                                         {
                                             <optgroup label="@line.Name">
@@ -84,14 +165,14 @@
                                             </optgroup>
                                         }
                                     </select>
-                                    <button type="submit" class="btn btn-sm btn-success fw-bold text-nowrap">
+                                    <button type="submit" class="btn btn-sm btn-mv-green text-nowrap">
                                         <i class="bi bi-send me-1"></i> Dispatch
                                     </button>
                                 </form>
 
                                 <form asp-action="DeleteJob" method="post" onsubmit="return confirm('Remove Job @job.JobNum from the local queue?');">
                                     <input type="hidden" name="jobId" value="@job.Id" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Job">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove Job">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -102,7 +183,7 @@
                 @if (!unassignedJobs.Any())
                 {
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">
+                        <td colspan="7" class="text-center text-muted py-4">
                             No unassigned jobs in queue. Click <strong>Browse & Import Epicor Jobs</strong> to pull jobs from Epicor.
                         </td>
                     </tr>
@@ -112,14 +193,18 @@
     </div>
 </div>
 
-<!-- 2. ACTIVE FLOOR JOBS (Currently assigned to Cells & Operations) -->
-<div class="card shadow-sm">
-    <div class="card-header bg-primary text-white fw-bold">
-        <i class="bi bi-cpu me-2"></i>Active Floor Jobs (@activeJobs.Count)
+<!-- 2. ACTIVE FLOOR JOBS -->
+<div class="mv-card">
+    <div class="mv-card-header">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-cpu-fill text-success"></i>
+            <span class="mv-micro-label mb-0">Active Floor Jobs (@activeJobs.Count)</span>
+        </div>
+        <span class="mv-pill-op">RUNNING ON FLOOR</span>
     </div>
-    <div class="card-body p-0">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+    <div class="table-responsive">
+        <table class="table mv-table align-middle">
+            <thead>
                 <tr>
                     <th>Job #</th>
                     <th>Part #</th>
@@ -127,19 +212,19 @@
                     <th>Assigned Cell / Stall</th>
                     <th>Current Operation</th>
                     <th>Step</th>
-                    <th>Reassign / Move</th>
+                    <th style="min-width: 380px;">Reassign / Move</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var job in activeJobs)
                 {
                     <tr>
-                        <td class="fw-bold">@job.JobNum</td>
-                        <td>@job.PartNum</td>
-                        <td><span class="badge bg-secondary">@(job.UnitTag ?? "-")</span></td>
-                        <td><span class="badge bg-info text-dark">@job.AssignedWorkCell?.Name</span></td>
-                        <td class="fw-bold text-success">@job.CurrentOperation?.Name (@job.CurrentOperation?.OpCode)</td>
-                        <td>Step @job.CurrentStepNumber</td>
+                        <td class="fw-bold text-nowrap">@job.JobNum</td>
+                        <td class="text-nowrap">@job.PartNum</td>
+                        <td><span class="mv-pill-tag">@(job.UnitTag ?? "-")</span></td>
+                        <td><span class="badge bg-light text-dark border fw-semibold">@job.AssignedWorkCell?.Name</span></td>
+                        <td><span class="mv-pill-op">@job.CurrentOperation?.OpCode • @job.CurrentOperation?.Name</span></td>
+                        <td class="text-nowrap fw-semibold">Step @job.CurrentStepNumber</td>
                         <td>
                             <div class="d-flex gap-2 align-items-center">
                                 <form asp-action="DispatchJob" method="post" class="d-flex gap-2 align-items-center flex-grow-1">
@@ -156,12 +241,12 @@
                                             <option value="@op.Id" selected="@(op.Id == job.CurrentOperationId)">@op.Name (@op.OpCode)</option>
                                         }
                                     </select>
-                                    <button type="submit" class="btn btn-sm btn-outline-primary fw-bold">Move</button>
+                                    <button type="submit" class="btn btn-sm btn-fg-primary text-nowrap">Move</button>
                                 </form>
 
                                 <form asp-action="DeleteJob" method="post" onsubmit="return confirm('Remove active Job @job.JobNum from the floor?');">
                                     <input type="hidden" name="jobId" value="@job.Id" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Job">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove Job">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

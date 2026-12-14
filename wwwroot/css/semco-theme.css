@@ -1,0 +1,493 @@
+:root {
+    /* FläktGroup SharePoint Corporate Bronze/Gold */
+    --fg-bronze-dark: #5E4F32;
+    --fg-bronze: #7D6B43;
+    --fg-gold: #A88D54;
+    --fg-gold-light: #F5EFE2;
+    --fg-gold-border: #D9C8A3;
+    /* Mevisio Dark Slate & Shop-Floor Neutrals */
+    --mv-slate-900: #212730;
+    --mv-slate-800: #2B323C;
+    --mv-slate-700: #374151;
+    --mv-slate-200: #E2E6EC;
+    --mv-canvas: #F0F2F5;
+    --mv-surface: #FFFFFF;
+    /* Mevisio Shop-Floor Status Colors */
+    --mv-green: #3E8E41;
+    --mv-green-bg: #EBF6EC;
+    --mv-red: #B83A3A;
+    --mv-red-bg: #FCEEEE;
+    --mv-amber: #C98A1A;
+    --mv-amber-bg: #FEF7E8;
+    --mv-blue: #2563EB;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--mv-canvas);
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    color: #1E242B;
+    margin: 0;
+}
+
+/* =========================================================
+   1. FLÄKTGROUP SHAREPOINT TOP HEADER BAR
+   ========================================================= */
+.fg-topbar {
+    background: linear-gradient(90deg, var(--fg-bronze-dark) 0%, var(--fg-bronze) 55%, var(--fg-gold) 100%);
+    color: #FFFFFF;
+    height: 48px;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+    z-index: 1030;
+}
+
+.fg-brand-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.fg-logo-text {
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: 0.3px;
+    color: #FFFFFF;
+    text-decoration: none;
+}
+
+.fg-divider {
+    height: 18px;
+    width: 1px;
+    background-color: rgba(255, 255, 255, 0.35);
+}
+
+.fg-subbrand {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.92);
+    letter-spacing: 0.4px;
+}
+
+/* =========================================================
+   2. APP SHELL & MEVISIO DARK SLATE SIDEBAR
+   ========================================================= */
+.app-shell {
+    display: flex;
+    flex: 1;
+    min-height: calc(100vh - 48px);
+}
+
+.mv-sidebar {
+    width: 248px;
+    background-color: var(--mv-slate-800);
+    color: #CBD5E1;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--mv-slate-900);
+}
+
+.mv-nav-section {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #94A3B8;
+    padding: 18px 18px 6px 18px;
+}
+
+.mv-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 18px;
+    color: #E2E8F0;
+    text-decoration: none;
+    font-size: 0.88rem;
+    font-weight: 500;
+    border-left: 3px solid transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+    .mv-nav-link i {
+        font-size: 1rem;
+        color: #94A3B8;
+        transition: color 0.15s ease;
+    }
+
+    .mv-nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.06);
+        color: #FFFFFF;
+    }
+
+        .mv-nav-link:hover i {
+            color: var(--fg-gold);
+        }
+
+    .mv-nav-link.active {
+        background-color: rgba(168, 141, 84, 0.18);
+        color: #FFFFFF;
+        border-left-color: var(--fg-gold);
+        font-weight: 600;
+    }
+
+        .mv-nav-link.active i {
+            color: var(--fg-gold);
+        }
+
+.mv-sidebar-footer {
+    margin-top: auto;
+    padding: 14px 16px;
+    background-color: var(--mv-slate-900);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.85rem;
+}
+
+    .mv-sidebar-footer a,
+    .mv-sidebar-footer button {
+        color: #E2E8F0 !important;
+        text-decoration: none;
+    }
+
+.main-content {
+    flex-grow: 1;
+    padding: 24px 28px;
+    overflow-x: hidden;
+}
+
+/* =========================================================
+   3. PAGE HEADERS & MEVISIO MODULAR CARDS
+   ========================================================= */
+.mes-page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--mv-slate-200);
+}
+
+.mes-page-title {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: var(--mv-slate-900);
+    margin: 0;
+    letter-spacing: -0.2px;
+}
+
+.mes-page-subtitle {
+    font-size: 0.88rem;
+    color: #5A6577;
+    margin: 2px 0 0 0;
+}
+
+.mv-card {
+    background-color: var(--mv-surface);
+    border: 1px solid #DCE1E8;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+    overflow: hidden;
+}
+
+.mv-card-header {
+    background-color: #FFFFFF;
+    border-bottom: 1px solid #E5E9F0;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.mv-card-header-dark {
+    background-color: var(--mv-slate-800);
+    color: #FFFFFF;
+    border-bottom: none;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.mv-micro-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.85px;
+    color: #5A6577;
+}
+
+.mv-card-header-dark .mv-micro-label {
+    color: #E2E8F0;
+}
+
+/* =========================================================
+   4. MEVISIO PLANT TILES (INDEX OVERVIEW)
+   ========================================================= */
+.mv-plant-tile {
+    border-radius: 6px;
+    padding: 24px;
+    color: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+    .mv-plant-tile:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
+    }
+
+.mv-plant-ptj {
+    background: linear-gradient(135deg, #2B323C 0%, #3E4C5E 100%);
+    border-top: 4px solid var(--fg-gold);
+}
+
+.mv-plant-mor {
+    background: linear-gradient(135deg, #5E4F32 0%, #8A7448 100%);
+    border-top: 4px solid #E5C98B;
+}
+
+/* =========================================================
+   5. TABLES, PILLS & CORPORATE BUTTONS
+   ========================================================= */
+.mv-table {
+    margin-bottom: 0;
+    font-size: 0.875rem;
+}
+
+    .mv-table thead th {
+        background-color: #F7F8FA;
+        color: #475569;
+        font-size: 0.71rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        border-bottom: 1px solid #DCE1E8;
+        padding: 10px 14px;
+        white-space: nowrap;
+    }
+
+    .mv-table tbody td {
+        padding: 10px 14px;
+        border-bottom: 1px solid #EDF0F5;
+        vertical-align: middle;
+    }
+
+    .mv-table tbody tr:hover {
+        background-color: #F8FAFC;
+    }
+
+.mv-pill-tag {
+    display: inline-block;
+    background-color: var(--mv-slate-800);
+    color: #FFFFFF;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+}
+
+.mv-pill-op {
+    display: inline-block;
+    background-color: var(--mv-green-bg);
+    color: var(--mv-green);
+    border: 1px solid #B7DFB9;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 4px;
+}
+
+.btn-fg-primary {
+    background-color: var(--fg-bronze);
+    border-color: var(--fg-bronze);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+    .btn-fg-primary:hover {
+        background-color: var(--fg-bronze-dark);
+        border-color: var(--fg-bronze-dark);
+        color: #FFFFFF;
+    }
+
+.btn-mv-green {
+    background-color: var(--mv-green);
+    border-color: var(--mv-green);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+    .btn-mv-green:hover {
+        background-color: #327535;
+        border-color: #327535;
+        color: #FFFFFF;
+    }
+
+.btn-mv-red {
+    background-color: var(--mv-red);
+    border-color: var(--mv-red);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+    .btn-mv-red:hover {
+        background-color: #992E2E;
+        border-color: #992E2E;
+        color: #FFFFFF;
+    }
+
+/* =========================================================
+   6. OPERATOR STATION TILES (OPERATIONS & EXECUTE)
+   ========================================================= */
+.mv-op-tile {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #FFFFFF;
+    border: 1px solid #DCE1E8;
+    border-left: 5px solid var(--mv-green);
+    border-radius: 5px;
+    padding: 14px 16px;
+    text-decoration: none;
+    color: var(--mv-slate-900);
+    transition: all 0.15s ease;
+}
+
+    .mv-op-tile:hover {
+        background-color: var(--fg-gold-light);
+        border-color: var(--fg-gold);
+        border-left-color: var(--fg-bronze);
+        transform: translateX(3px);
+    }
+
+
+
+/* =========================================================
+   7. SHAREPOINT BRUSHED BRONZE HERO + MEVISIO BOARD TILES
+   ========================================================= */
+.sp-hero-banner {
+    background: repeating-linear-gradient( 125deg, rgba(255, 255, 255, 0.04) 0px, rgba(255, 255, 255, 0.04) 2px, transparent 2px, transparent 7px ), linear-gradient(115deg, #524429 0%, #7D6B43 48%, #9C834E 100%);
+    color: #FFFFFF;
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-bottom: 22px;
+    border: 1px solid #4A3D24;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.sp-hero-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.18);
+    font-size: 0.84rem;
+}
+
+    .sp-hero-links a {
+        color: rgba(255, 255, 255, 0.9);
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.15s ease;
+    }
+
+        .sp-hero-links a:hover {
+            color: #FFFFFF;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+/* Mevisio-style dark slate workspace board container */
+.mv-board-workspace {
+    background-color: #2B323C;
+    border-radius: 6px;
+    padding: 22px;
+    color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.16);
+}
+
+.mv-board-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+    gap: 18px;
+}
+
+.mv-tile-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 168px;
+    padding: 18px 20px;
+    border-radius: 4px;
+    color: #FFFFFF;
+    text-decoration: none;
+    position: relative;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+    .mv-tile-card:hover {
+        transform: translateY(-3px);
+        filter: brightness(1.05);
+        color: #FFFFFF;
+    }
+
+.mv-tile-title {
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    margin-bottom: 4px;
+}
+
+.mv-tile-meta {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    opacity: 0.88;
+}
+
+.mv-tile-stat {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1;
+}
+
+/* Mevisio exact tile gradients from screenshot */
+.mv-grad-blue {
+    background: linear-gradient(155deg, #63B3D1 0%, #5578C9 100%);
+}
+
+.mv-grad-plum {
+    background: linear-gradient(155deg, #8A3F6B 0%, #48284A 100%);
+}
+
+.mv-grad-amber {
+    background: linear-gradient(155deg, #D9B45B 0%, #D98A3C 100%);
+}
+
+.mv-grad-teal {
+    background: linear-gradient(155deg, #3D8B8B 0%, #2C5270 100%);
+}
+
+.mv-grad-green {
+    background: linear-gradient(155deg, #439652 0%, #2B663A 100%);
+}
+
+.mv-grad-slate {
+    background: linear-gradient(155deg, #495668 0%, #313A46 100%);
+}

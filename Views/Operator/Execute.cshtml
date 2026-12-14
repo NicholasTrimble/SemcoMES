@@ -6,17 +6,18 @@
     ViewData["Title"] = $"{cell.Name} - {op.OpCode}";
 }
 
-<div class="d-flex justify-content-between align-items-center bg-white p-3 rounded shadow-sm mb-4 border-start border-5 border-primary">
-    <div>
-        <span class="badge bg-primary me-1">@cell.ProductionLine?.Plant?.Code</span>
-        <span class="badge bg-secondary me-2">@cell.Name</span>
-        <h4 class="d-inline align-middle mb-0">@op.OpCode: @op.Name</h4>
+<div class="mv-card p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3" style="border-left: 5px solid var(--fg-bronze);">
+    <div class="d-flex align-items-center flex-wrap gap-2">
+        <span class="mv-pill-tag">@cell.ProductionLine?.Plant?.Code</span>
+        <span class="badge bg-light text-dark border fw-bold px-2 py-1">@cell.Name</span>
+        <span class="mv-pill-op">@op.OpCode</span>
+        <h4 class="mb-0 fw-bold ms-1">@op.Name</h4>
     </div>
-    <div>
-        <button class="btn btn-outline-dark me-2" onclick="printBarTender()">
+    <div class="d-flex gap-2">
+        <button class="btn btn-outline-dark fw-semibold" onclick="printBarTender()">
             <i class="bi bi-printer-fill me-1"></i> Print BarTender Label
         </button>
-        <button class="btn btn-danger fw-bold" onclick="sendAndon()">
+        <button class="btn btn-mv-red" onclick="sendAndon()">
             <i class="bi bi-exclamation-triangle-fill me-1"></i> TRIGGER ANDON
         </button>
     </div>
@@ -24,9 +25,10 @@
 
 @if (Model == null)
 {
-    <div class="alert alert-info">
-        <h5>No Active Job Assigned to @cell.Name (@op.OpCode)</h5>
-        <p class="mb-0">Waiting for Supervisor dispatch from the Epicor BAQ queue.</p>
+    <div class="mv-card p-5 text-center">
+        <i class="bi bi-hourglass-split fs-1 text-muted mb-2 d-block"></i>
+        <h5 class="fw-bold">No Active Job Assigned to @cell.Name (@op.OpCode)</h5>
+        <p class="text-muted mb-0">Waiting for Supervisor dispatch from the Epicor BAQ queue.</p>
     </div>
 }
 else
@@ -36,19 +38,23 @@ else
     <div class="row g-4">
         <!-- Left 8 Cols: Work Instructions & Step Sequence -->
         <div class="col-lg-8">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
-                    <span><strong>Job: @Model.JobNum</strong> | Part: @Model.PartNum (@Model.Description)</span>
-                    <span class="badge bg-info text-dark">Step @Model.CurrentStepNumber of @op.Steps.Count</span>
+            <div class="mv-card h-100 d-flex flex-column">
+                <div class="mv-card-header-dark">
+                    <div>
+                        <span class="mv-micro-label text-warning me-2">ACTIVE JOB</span>
+                        <strong>@Model.JobNum</strong> <span class="opacity-75 mx-1">|</span> <span>@Model.PartNum (@Model.Description)</span>
+                    </div>
+                    <span class="badge bg-light text-dark fw-bold">Step @Model.CurrentStepNumber of @op.Steps.Count</span>
                 </div>
-                <div class="card-body">
+                <div class="p-4 flex-grow-1">
                     @if (currentStep != null)
                     {
-                        <h4 class="text-primary">@currentStep.Title</h4>
-                        <p class="fs-5">@currentStep.Instructions</p>
+                        <span class="mv-micro-label d-block mb-1">Current Instruction</span>
+                        <h3 class="fw-bold text-dark mb-3">@currentStep.Title</h3>
+                        <p class="fs-5 text-secondary" style="line-height: 1.6;">@currentStep.Instructions</p>
                         @if (!string.IsNullOrEmpty(currentStep.ImageUrl))
                         {
-                            <img src="@currentStep.ImageUrl" class="img-fluid rounded border my-2" alt="Step Diagram" />
+                            <img src="@currentStep.ImageUrl" class="img-fluid rounded border my-3" alt="Step Diagram" />
                         }
                     }
                     else
@@ -56,12 +62,12 @@ else
                         <p class="text-muted">No detailed steps configured for this operation yet.</p>
                     }
                 </div>
-                <div class="card-footer bg-white d-flex justify-content-between py-3">
+                <div class="p-3 bg-light border-top d-flex justify-content-between">
                     <form asp-action="ChangeStep" method="post">
                         <input type="hidden" name="jobId" value="@Model.Id" />
                         <input type="hidden" name="delta" value="-1" />
                         <button type="submit" class="btn btn-outline-secondary btn-lg" @(Model.CurrentStepNumber <= 1 ? "disabled" : "")>
-                            <i class="bi bi-arrow-left"></i> Previous Step
+                            <i class="bi bi-arrow-left me-1"></i> Previous Step
                         </button>
                     </form>
 
@@ -70,8 +76,8 @@ else
                         <form asp-action="ChangeStep" method="post">
                             <input type="hidden" name="jobId" value="@Model.Id" />
                             <input type="hidden" name="delta" value="1" />
-                            <button type="submit" class="btn btn-primary btn-lg">
-                                Next Step <i class="bi bi-arrow-right"></i>
+                            <button type="submit" class="btn btn-fg-primary btn-lg">
+                                Next Step <i class="bi bi-arrow-right ms-1"></i>
                             </button>
                         </form>
                     }
@@ -79,7 +85,7 @@ else
                     {
                         <form asp-action="CompleteOperation" method="post">
                             <input type="hidden" name="jobId" value="@Model.Id" />
-                            <button type="submit" class="btn btn-success btn-lg fw-bold">
+                            <button type="submit" class="btn btn-mv-green btn-lg">
                                 <i class="bi bi-check-circle me-1"></i> Complete @op.OpCode & Advance
                             </button>
                         </form>
@@ -90,31 +96,34 @@ else
 
         <!-- Right 4 Cols: Operation BOM Items -->
         <div class="col-lg-4">
-            <div class="card shadow-sm h-100">
-                <div class="card-header bg-secondary text-white fw-bold">
-                    <i class="bi bi-list-check me-1"></i> Required BOM Items (@op.OpCode)
+            <div class="mv-card h-100">
+                <div class="mv-card-header">
+                    <span class="mv-micro-label mb-0">
+                        <i class="bi bi-list-check me-1 text-dark"></i> Required BOM Items (@op.OpCode)
+                    </span>
+                    <span class="mv-pill-tag">@bom.Count Items</span>
                 </div>
-                <div class="card-body p-0">
-                    <table class="table table-striped mb-0">
+                <div class="table-responsive">
+                    <table class="table mv-table">
                         <thead>
                             <tr>
                                 <th>Part #</th>
                                 <th>Description</th>
-                                <th>Qty</th>
+                                <th class="text-end">Qty</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach (var item in bom)
                             {
                                 <tr>
-                                    <td class="fw-bold">@item.ComponentPartNum</td>
+                                    <td class="fw-bold text-nowrap">@item.ComponentPartNum</td>
                                     <td>@item.Description</td>
-                                    <td>@item.RequiredQty @item.Uom</td>
+                                    <td class="text-end text-nowrap fw-semibold">@item.RequiredQty.ToString("0.##") @item.Uom</td>
                                 </tr>
                             }
                             @if (!bom.Any())
                             {
-                                <tr><td colspan="3" class="text-center text-muted py-3">No BOM items assigned to @op.OpCode.</td></tr>
+                                <tr><td colspan="3" class="text-center text-muted py-4">No BOM items assigned to @op.OpCode.</td></tr>
                             }
                         </tbody>
                     </table>
