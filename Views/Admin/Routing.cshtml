@@ -1,0 +1,50 @@
+@model List<SemcoMes.Models.OperationDefinition>
+@{
+    ViewData["Title"] = "Admin — Operation Sequencing";
+    var plantGroups = Model.GroupBy(o => o.ProductionLine?.Plant?.Name ?? "Unassigned");
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold mb-0">Operation Routing & Sequence Configuration</h2>
+    <p class="text-muted">Sequences are strictly scoped per Production Line. Jobs will never cross between Petit Jean and Morrilton.</p>
+</div>
+
+@foreach (var plantGroup in plantGroups)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white fs-5 fw-bold">
+            <i class="bi bi-building me-2 text-info"></i> @plantGroup.Key
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-striped align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Production Line</th>
+                        <th>Op Code</th>
+                        <th>Operation Name</th>
+                        <th>BarTender Template URL</th>
+                        <th style="width: 220px;">Line Sequence Order</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var op in plantGroup.OrderBy(o => o.ProductionLineId).ThenBy(o => o.SequenceOrder))
+                    {
+                        <tr>
+                            <td class="fw-bold">@op.ProductionLine?.Name</td>
+                            <td><span class="badge bg-primary">@op.OpCode</span></td>
+                            <td>@op.Name</td>
+                            <td><small class="text-muted">@(op.BarTenderTemplateUrl ?? "Not Configured")</small></td>
+                            <td>
+                                <form asp-action="UpdateSequence" method="post" class="d-flex gap-2">
+                                    <input type="hidden" name="opId" value="@op.Id" />
+                                    <input type="number" name="newSequenceOrder" value="@op.SequenceOrder" class="form-control form-control-sm" min="1" />
+                                    <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

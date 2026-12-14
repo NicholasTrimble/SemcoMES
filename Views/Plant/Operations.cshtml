@@ -1,0 +1,48 @@
+@model SemcoMes.Models.Plant
+@{
+    ViewData["Title"] = $"{Model.Name} ({Model.Code}) — Floor Operations";
+}
+
+<div class="mb-4">
+    <h2 class="fw-bold mb-0">@Model.Name (@Model.Code) — Select Station & Operation</h2>
+    <p class="text-muted">Choose your production line, stall/cell, and operation step to launch work instructions.</p>
+</div>
+
+@foreach (var line in Model.Lines)
+{
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white fs-5 fw-bold">
+            <i class="bi bi-layers me-2 text-info"></i> Line: @line.Name
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+                @foreach (var cell in line.Cells)
+                {
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 bg-light h-100">
+                            <h4 class="fw-bold text-primary mb-3">
+                                <i class="bi bi-pc-display-horizontal me-2"></i>@cell.Name
+                            </h4>
+                            <p class="small text-uppercase fw-bold text-muted mb-2">Select Operation Process:</p>
+                            <div class="list-group">
+                                @foreach (var op in line.Operations.OrderBy(o => o.SequenceOrder))
+                                {
+                                    <a asp-controller="Operator" asp-action="Execute" 
+                                       asp-route-cellId="@cell.Id" 
+                                       asp-route-opId="@op.Id"
+                                       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3">
+                                        <div>
+                                            <span class="badge bg-primary me-2">@op.OpCode</span>
+                                            <strong class="fs-5">@op.Name</strong>
+                                        </div>
+                                        <span class="btn btn-sm btn-outline-primary">Launch <i class="bi bi-arrow-right"></i></span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

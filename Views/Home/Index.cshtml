@@ -1,0 +1,57 @@
+﻿@{
+    ViewData["Title"] = "SEMCO Enterprise Overview";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold text-dark mb-0">FläktGroup SEMCO — Enterprise MES</h2>
+        <p class="text-muted mb-0">Select a manufacturing facility below to access floor operations, supervisor dispatch, and Epicor BAQ metrics.</p>
+    </div>
+    <span class="badge bg-success fs-6 px-3 py-2"><i class="bi bi-broadcast me-1"></i> System Online</span>
+</div>
+
+<div class="row g-4">
+    <!-- Petit Jean Card -->
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 border-top border-5 border-primary h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="fw-bold mb-0">Petit Jean (PTJ)</h3>
+                    <span class="badge bg-primary fs-6">Plant 01</span>
+                </div>
+                <p class="text-muted">Datacenter cooling units, custom air handling assemblies, and cell/stall execution workflows.</p>
+                <hr />
+                <div class="d-grid gap-2 d-md-flex mt-4">
+                    <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="PTJ" class="btn btn-primary btn-lg flex-fill">
+                        <i class="bi bi-speedometer2 me-2"></i> Supervisor & Stats
+                    </a>
+                    <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="PTJ" class="btn btn-outline-primary btn-lg flex-fill">
+                        <i class="bi bi-diagram-3 me-2"></i> Floor Operations
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Morrilton Card -->
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 border-top border-5 border-info h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h3 class="fw-bold mb-0">Morrilton (MOR)</h3>
+                    <span class="badge bg-info text-dark fs-6">Plant 02</span>
+                </div>
+                <p class="text-muted">Enthalpy energy recovery wheels, fabrication lines, and sequential routing stations.</p>
+                <hr />
+                <div class="d-grid gap-2 d-md-flex mt-4">
+                    <a asp-controller="Plant" asp-action="Dashboard" asp-route-plantCode="MOR" class="btn btn-info text-dark fw-bold btn-lg flex-fill">
+                        <i class="bi bi-speedometer2 me-2"></i> Supervisor & Stats
+                    </a>
+                    <a asp-controller="Plant" asp-action="Operations" asp-route-plantCode="MOR" class="btn btn-outline-dark btn-lg flex-fill">
+                        <i class="bi bi-diagram-3 me-2"></i> Floor Operations
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

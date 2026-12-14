@@ -1,0 +1,100 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace SemcoMes.Models
+{
+    public enum AndonSeverity { None = 0, Warning = 1, CriticalStop = 2 }
+
+    public class Plant
+    {
+        public int Id { get; set; }
+        [Required] public string Code { get; set; } = string.Empty; // "PTJ" or "MOR"
+        [Required] public string Name { get; set; } = string.Empty; // "Petit Jean" or "Morrilton"
+        public List<ProductionLine> Lines { get; set; } = new();
+    }
+
+    public class ProductionLine
+    {
+        public int Id { get; set; }
+        public int PlantId { get; set; }
+        public Plant? Plant { get; set; }
+        [Required] public string Name { get; set; } = string.Empty; // e.g., "Datacenter Assembly"
+        public List<WorkCell> Cells { get; set; } = new();
+        public List<OperationDefinition> Operations { get; set; } = new();
+    }
+
+    public class WorkCell // Stalls or Data Centers (e.g., "Data Center 01", "Stall 2")
+    {
+        public int Id { get; set; }
+        public int ProductionLineId { get; set; }
+        public ProductionLine? ProductionLine { get; set; }
+        [Required] public string Name { get; set; } = string.Empty;
+    }
+
+    public class OperationDefinition
+    {
+        public int Id { get; set; }
+        public int ProductionLineId { get; set; }
+        public ProductionLine? ProductionLine { get; set; }
+        [Required] public string OpCode { get; set; } = string.Empty; // e.g., "Op100", "Op200"
+        [Required] public string Name { get; set; } = string.Empty;   // e.g., "Frame & Base Assembly"
+        public int SequenceOrder { get; set; }                         // Admin-controlled order (1, 2, 3...)
+        public string? BarTenderTemplateUrl { get; set; }              // Direct BarTender integration URL
+        public List<WorkInstructionStep> Steps { get; set; } = new();
+    }
+
+    public class WorkInstructionStep
+    {
+        public int Id { get; set; }
+        public int OperationDefinitionId { get; set; }
+        public OperationDefinition? OperationDefinition { get; set; }
+        public int StepNumber { get; set; }
+        [Required] public string Title { get; set; } = string.Empty;
+        [Required] public string Instructions { get; set; } = string.Empty;
+        public string? ImageUrl { get; set; }
+    }
+
+    public class JobOrder // Fed from Epicor BAQ
+    {
+        public int Id { get; set; }
+        [Required] public string JobNum { get; set; } = string.Empty;
+        [Required] public string PartNum { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public int Quantity { get; set; }
+        public string PlantCode { get; set; } = string.Empty;
+
+        // Current Routing State (Null until Supervisor dispatches it)
+        public int? AssignedWorkCellId { get; set; }
+        public WorkCell? AssignedWorkCell { get; set; }
+        public int? CurrentOperationId { get; set; }
+        public OperationDefinition? CurrentOperation { get; set; }
+        public int CurrentStepNumber { get; set; } = 1;
+        public bool IsCompleted { get; set; }
+
+        public List<JobBomItem> BomItems { get; set; } = new();
+    }
+
+    public class JobBomItem
+    {
+        public int Id { get; set; }
+        public int JobOrderId { get; set; }
+        public JobOrder? JobOrder { get; set; }
+        [Required] public string TargetOpCode { get; set; } = string.Empty; // Ties BOM item to specific Op (e.g. "Op100")
+        [Required] public string ComponentPartNum { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public decimal RequiredQty { get; set; }
+        public string Uom { get; set; } = "EA";
+    }
+
+    public class AndonAlert
+    {
+        public int Id { get; set; }
+        public string PlantCode { get; set; } = string.Empty;
+        public string CellName { get; set; } = string.Empty;
+        public string OpCode { get; set; } = string.Empty;
+        public string JobNum { get; set; } = string.Empty;
+        public string Reason { get; set; } = string.Empty;
+        public AndonSeverity Severity { get; set; } = AndonSeverity.CriticalStop;
+        public bool IsResolved { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    }
+}
