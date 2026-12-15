@@ -1,0 +1,419 @@
+@using System.Text.Json
+@model List<SemcoMes.Models.SafetyIncident>
+@{
+    string plantCode = ViewBag.PlantCode ?? "PTJ";
+    ViewData["Title"] = $"{plantCode} — SQCDP Safety Board";
+
+    bool IsRed(string sev) => sev.Contains("Recordable", StringComparison.OrdinalIgnoreCase)
+                           || sev.Contains("Lost Time", StringComparison.OrdinalIgnoreCase)
+                           || sev.Contains("LTI", StringComparison.OrdinalIgnoreCase);
+
+    var redIncidents = Model.Where(x => IsRed(x.Severity)).ToList();
+    var yellowIncidents = Model.Where(x => !IsRed(x.Severity)).ToList();
+    var lastRecordable = redIncidents.OrderByDescending(x => x.DateOccurred).FirstOrDefault();
+    int? daysSinceRecordable = lastRecordable != null
+        ? (int)(DateTime.UtcNow.Date - lastRecordable.DateOccurred.Date).TotalDays
+        : null;
+
+    var chartPayload = Model.Select(x => new
+    {
+        date = x.DateOccurred.ToString("yyyy-MM-dd"),
+        isRed = IsRed(x.Severity),
+        severity = string.IsNullOrWhiteSpace(x.Severity) ? "Unspecified" : x.Severity,
+        department = string.IsNullOrWhiteSpace(x.Department) ? "Unassigned" : x.Department,
+        injuryType = string.IsNullOrWhiteSpace(x.InjuryType) ? "Other" : x.InjuryType
+    });
+    string chartJson = JsonSerializer.Serialize(chartPayload);
+}
+
+<style>
+    .eng-mono {
+        font-family: 'Consolas', 'Cascadia Code', monospace;
+        font-variant-numeric: tabular-nums;
+    }
+    .sqcdp-banner {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        background: #FFFFFF;
+        border: 1px solid #94A3B8;
+        border-top: 4px solid #5E4F32;
+        margin-bottom: 20px;
+    }
+    .sqcdp-cell {
+        padding: 14px 18px;
+        border-right: 1px solid #CBD5E1;
+    }
+    .sqcdp-cell:last-child { border-right: none; }
+    .sqcdp-label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: #475569;
+        margin-bottom: 4px;
+    }
+    .sqcdp-val {
+        font-size: 1.65rem;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+    .sev-red {
+        background-color: #B83A3A;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.72rem;
+        padding: 3px 8px;
+        display: inline-block;
+    }
+    .sev-yellow {
+        background-color: #EAB308;
+        color: #1E293B;
+        font-weight: 700;
+        font-size: 0.72rem;
+        padding: 3px 8px;
+        display: inline-block;
+    }
+    .chart-grid {
+        display: grid;
+        grid-template-columns: 2fr 1.3fr 1.1fr;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+    @@media (max-width: 1100px) {
+        .chart-grid { grid-template-columns: 1fr; }
+    }
+    .chart-box {
+        background: #FFFFFF;
+        border: 1px solid #94A3B8;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+    }
+    .chart-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: #1E293B;
+        border-bottom: 1px solid #E2E8F0;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+    }
+    .chart-canvas-wrap {
+        position: relative;
+        height: 220px;
+        width: 100%;
+    }
+</style>
+
+<div class="mes-page-header">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-dark rounded-0 px-2 py-1 eng-mono">SQCDP • S</span>
+            <span class="mv-micro-label">SharePoint EHS Safety Incident Sync</span>
+        </div>
+        <h1 class="mes-page-title">@plantCode — Safety & Incident Tracking</h1>
+        <p class="mes-page-subtitle">Recordables & Lost Time Injuries flagged Red; First Aid, Near Miss, and P.A.I.N. events flagged Yellow.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Safety" asp-route-plantCode="PTJ" class="btn @(plantCode == "PTJ" ? "btn-fg-primary" : "btn-outline-secondary") rounded-0">PTJ</a>
+        <a asp-action="Safety" asp-route-plantCode="MOR" class="btn @(plantCode == "MOR" ? "btn-fg-primary" : "btn-outline-secondary") rounded-0">MOR</a>
+        <a asp-action="Safety" asp-route-plantCode="ALL" class="btn @(plantCode == "ALL" ? "btn-dark" : "btn-outline-secondary") rounded-0">All Plants</a>
+    </div>
+</div>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success rounded-0 shadow-sm">@TempData["Message"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger rounded-0 shadow-sm">@TempData["Error"]</div>
+}
+
+<!-- CSV Upload & Email Sync Bar -->
+<div class="bg-white border border-secondary-subtle p-3 mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-filetype-csv fs-4 text-success"></i>
+        <div>
+            <strong class="d-block" style="font-size: 0.88rem;">Import Safety CSV</strong>
+            <small class="text-muted">Auto polls every 5 min or upload <code>Safety_Incidents.csv</code> manually to upsert by Incident #.</small>
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <form asp-action="SyncSafetyEmail" method="post" class="d-inline">
+            <input type="hidden" name="plantCode" value="@plantCode" />
+            <button type="submit" class="btn btn-sm btn-dark rounded-0 text-nowrap">
+                <i class="bi bi-envelope-arrow-down me-1"></i> Sync Daily Report Now
+            </button>
+        </form>
+        <form asp-action="UploadSafetyCsv" method="post" enctype="multipart/form-data" class="d-flex gap-2 align-items-center">
+            <input type="hidden" name="plantCode" value="@plantCode" />
+            <input type="file" name="csvFile" accept=".csv" class="form-control form-control-sm rounded-0" style="width: 240px;" required />
+            <button type="submit" class="btn btn-sm btn-fg-primary rounded-0 text-nowrap">
+                <i class="bi bi-upload me-1"></i> Sync Local CSV
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- SQCDP KPI Telemetry Bar -->
+<div class="sqcdp-banner">
+    <div class="sqcdp-cell">
+        <div class="sqcdp-label">Days Since Recordable / LTI</div>
+        <div class="sqcdp-val eng-mono text-success">
+            @(daysSinceRecordable.HasValue ? $"{daysSinceRecordable} DAYS" : "N/A")
+        </div>
+        <small class="text-muted eng-mono" style="font-size: 0.7rem;">
+            @(lastRecordable != null ? $"Last: #{lastRecordable.IncidentNumber} ({lastRecordable.DateOccurred:MM/dd/yyyy})" : "None in dataset")
+        </small>
+    </div>
+    <div class="sqcdp-cell">
+        <div class="sqcdp-label">Recordables / LTIs (Red)</div>
+        <div class="sqcdp-val eng-mono @(redIncidents.Any() ? "text-danger" : "text-success")">
+            @redIncidents.Count
+        </div>
+    </div>
+    <div class="sqcdp-cell">
+        <div class="sqcdp-label">First Aid / Near Miss / PAIN (Yellow)</div>
+        <div class="sqcdp-val eng-mono text-warning">
+            @yellowIncidents.Count
+        </div>
+    </div>
+    <div class="sqcdp-cell">
+        <div class="sqcdp-label">Total Logged Events</div>
+        <div class="sqcdp-val eng-mono text-dark">@Model.Count</div>
+    </div>
+</div>
+
+@if (Model.Any())
+{
+    <!-- Safety Analytics Charts -->
+    <div class="chart-grid">
+        <div class="chart-box">
+            <div class="chart-title">
+                <i class="bi bi-bar-chart-line me-1 text-primary"></i> Monthly Incident Trend (Trailing 12 Months)
+            </div>
+            <div class="chart-canvas-wrap">
+                <canvas id="monthlyTrendChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-box">
+            <div class="chart-title">
+                <i class="bi bi-building me-1 text-primary"></i> Incidents by Department (Top 8)
+            </div>
+            <div class="chart-canvas-wrap">
+                <canvas id="deptChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-box">
+            <div class="chart-title">
+                <i class="bi bi-pie-chart me-1 text-primary"></i> Injury / Event Breakdown
+            </div>
+            <div class="chart-canvas-wrap">
+                <canvas id="injuryChart"></canvas>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Incident Ledger Table -->
+<div class="mv-card">
+    <div class="mv-card-header-dark">
+        <span class="mv-micro-label text-white mb-0">
+            <i class="bi bi-shield-exclamation text-warning me-2"></i>Safety Incident Log (@Model.Count Records)
+        </span>
+        <input type="text" id="safetyFilter" class="form-control form-control-sm rounded-0" style="width: 260px;"
+               placeholder="Filter #, dept, employee, or cause..." onkeyup="filterSafety()" />
+    </div>
+    <div class="table-responsive">
+        <table class="table mv-table align-middle mb-0" id="safetyTable">
+            <thead>
+                <tr>
+                    <th>Inc #</th>
+                    <th>Date</th>
+                    <th>Plant</th>
+                    <th>Classification</th>
+                    <th>Dept / Area</th>
+                    <th>Employee</th>
+                    <th>Injury / Part</th>
+                    <th>Description & Root Cause</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    bool red = IsRed(item.Severity);
+                    <tr style="background-color: @(red ? "#FFF5F5" : "#FFFBEB");">
+                        <td class="fw-bold eng-mono">#@item.IncidentNumber</td>
+                        <td class="text-nowrap eng-mono">@item.DateOccurred.ToString("MM/dd/yyyy")</td>
+                        <td><span class="badge bg-dark rounded-0 eng-mono">@item.PlantCode</span></td>
+                        <td class="text-nowrap">
+                            <span class="@(red ? "sev-red" : "sev-yellow") eng-mono">@item.Severity.ToUpper()</span>
+                        </td>
+                        <td>
+                            <strong class="d-block">@item.Department</strong>
+                            <small class="text-muted">@item.AreaLocation</small>
+                        </td>
+                        <td class="text-nowrap">@item.EmployeeName <small class="text-muted">(S@(item.Shift))</small></td>
+                        <td class="text-nowrap">
+                            <span>@item.InjuryType</span>
+                            @if (!string.IsNullOrWhiteSpace(item.BodyPart) && item.BodyPart != "N/A")
+                            {
+                                <small class="text-muted d-block">@item.BodyPart</small>
+                            }
+                        </td>
+                        <td style="max-width: 340px;">
+                            <div style="font-size: 0.82rem;">@item.Description</div>
+                            @if (!string.IsNullOrWhiteSpace(item.RootCause))
+                            {
+                                <small class="text-danger fw-semibold d-block mt-1">Root Cause: @item.RootCause</small>
+                            }
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            No safety incidents loaded yet. Click <strong>Sync Email Now</strong> or upload <strong>Safety_Incidents.csv</strong> above to populate this board.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        function filterSafety() {
+            const q = document.getElementById('safetyFilter').value.toLowerCase();
+            document.querySelectorAll('#safetyTable tbody tr').forEach(r => {
+                r.style.display = r.innerText.toLowerCase().includes(q) ? '' : 'none';
+            });
+        }
+
+        const incidents = @Html.Raw(chartJson);
+
+        if (incidents.length > 0) {
+            Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+            Chart.defaults.font.size = 11;
+            Chart.defaults.color = '#334155';
+
+            // 1. Trailing 12 Months Stacked Bar
+            const now = new Date();
+            const monthKeys = [];
+            const monthLabels = [];
+            for (let i = 11; i >= 0; i--) {
+                const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                monthKeys.push(key);
+                monthLabels.push(d.toLocaleString('en-US', { month: 'short', year: '2-digit' }));
+            }
+
+            const redByMonth = Object.fromEntries(monthKeys.map(k => [k, 0]));
+            const yelByMonth = Object.fromEntries(monthKeys.map(k => [k, 0]));
+
+            incidents.forEach(item => {
+                const ym = item.date.substring(0, 7);
+                if (ym in redByMonth) {
+                    if (item.isRed) redByMonth[ym]++;
+                    else yelByMonth[ym]++;
+                }
+            });
+
+            new Chart(document.getElementById('monthlyTrendChart'), {
+                type: 'bar',
+                data: {
+                    labels: monthLabels,
+                    datasets: [
+                        {
+                            label: 'Recordable / LTI',
+                            data: monthKeys.map(k => redByMonth[k]),
+                            backgroundColor: '#B83A3A'
+                        },
+                        {
+                            label: 'First Aid / Near Miss / PAIN',
+                            data: monthKeys.map(k => yelByMonth[k]),
+                            backgroundColor: '#EAB308'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true, grid: { display: false } },
+                        y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                    },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12 } }
+                    }
+                }
+            });
+
+            // 2. Top 8 Departments Horizontal Bar
+            const deptCounts = {};
+            incidents.forEach(x => {
+                deptCounts[x.department] = (deptCounts[x.department] || 0) + 1;
+            });
+            const topDepts = Object.entries(deptCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8);
+
+            new Chart(document.getElementById('deptChart'), {
+                type: 'bar',
+                data: {
+                    labels: topDepts.map(d => d[0]),
+                    datasets: [{
+                        label: 'Incidents',
+                        data: topDepts.map(d => d[1]),
+                        backgroundColor: '#1D4ED8'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { beginAtZero: true, ticks: { precision: 0 } },
+                        y: { grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // 3. Injury Type Doughnut
+            const injCounts = {};
+            incidents.forEach(x => {
+                injCounts[x.injuryType] = (injCounts[x.injuryType] || 0) + 1;
+            });
+            const topInj = Object.entries(injCounts)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 6);
+
+            new Chart(document.getElementById('injuryChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: topInj.map(i => i[0]),
+                    datasets: [{
+                        data: topInj.map(i => i[1]),
+                        backgroundColor: ['#1D4ED8', '#0D9488', '#D97706', '#B83A3A', '#475569', '#65A30D'],
+                        borderWidth: 1,
+                        borderColor: '#FFFFFF'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '58%',
+                    plugins: {
+                        legend: { position: 'right', labels: { boxWidth: 11, padding: 8 } }
+                    }
+                }
+            });
+        }
+    </script>
+}

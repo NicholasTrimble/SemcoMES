@@ -16,6 +16,7 @@ namespace SemcoMes.Data
         public DbSet<JobOrder> JobOrders => Set<JobOrder>();
         public DbSet<JobBomItem> JobBomItems => Set<JobBomItem>();
         public DbSet<AndonAlert> AndonAlerts => Set<AndonAlert>();
+        public DbSet<SafetyIncident> SafetyIncidents => Set<SafetyIncident>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

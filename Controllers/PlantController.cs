@@ -15,17 +15,23 @@ namespace SemcoMes.Controllers
         private readonly IHubContext<ShopFloorHub> _hub;
         private readonly EpicorSyncService _epicor;
         private readonly IMemoryCache _cache;
+        private readonly SafetySyncService _safety;
+        private readonly SafetyEmailBackgroundService _safetyEmail;
 
         public PlantController(
             ApplicationDbContext db,
             IHubContext<ShopFloorHub> hub,
             EpicorSyncService epicor,
-            IMemoryCache cache)
+            IMemoryCache cache,
+            SafetySyncService safety,
+            SafetyEmailBackgroundService safetyEmail)
         {
             _db = db;
             _hub = hub;
             _epicor = epicor;
             _cache = cache;
+            _safety = safety;
+            _safetyEmail = safetyEmail;
         }
 
         // GET: /Plant/Dashboard?plantCode=PTJ
@@ -281,5 +287,77 @@ namespace SemcoMes.Controllers
             var updated = _cache.Get<DateTime?>(ActiveCycleBackgroundService.PtjCacheKey + "_UPDATED") ?? DateTime.Now;
             return Json(new { updated = updated.ToString("hh:mm:ss tt"), slots });
         }
+
+        // GET: /Plant/Safety?plantCode=PTJ
+        public async Task<IActionResult> Safety(string plantCode = "PTJ")
+        {
+            plantCode = plantCode.ToUpper();
+            ViewBag.PlantCode = plantCode;
+
+            var query = _db.SafetyIncidents.AsQueryable();
+            if (plantCode != "ALL")
+                query = query.Where(s => s.PlantCode == plantCode);
+
+            var incidents = await query
+                .OrderByDescending(s => s.DateOccurred)
+                .ThenByDescending(s => s.IncidentNumber)
+                .ToListAsync();
+
+            return View(incidents);
+        }
+
+        // POST: /Plant/UploadSafetyCsv
+        [HttpPost]
+        public async Task<IActionResult> UploadSafetyCsv(IFormFile csvFile, string plantCode = "PTJ")
+        {
+            if (csvFile == null || csvFile.Length == 0)
+            {
+                TempData["Error"] = "Please select a valid Safety_Incidents.csv file.";
+                return RedirectToAction(nameof(Safety), new { plantCode });
+            }
+
+            try
+            {
+                using var stream = csvFile.OpenReadStream();
+                var (inserted, updated) = await _safety.ImportCsvStreamAsync(stream);
+                TempData["Message"] = $"Safety CSV synced: {inserted} new incident(s) added, {updated} existing record(s) updated.";
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"CSV import failed: {ex.Message}";
+            }
+
+            return RedirectToAction(nameof(Safety), new { plantCode });
+        }
+
+        // POST: /Plant/SyncSafetyEmail
+        [HttpPost]
+        public async Task<IActionResult> SyncSafetyEmail(string plantCode = "PTJ")
+        {
+            try
+            {
+                var (emails, inserted, updated, seenFiles) = await _safetyEmail.CheckInboxAsync();
+                if (emails == 0)
+                {
+                    string foundInfo = seenFiles.Any()
+                        ? $"Found unread attachments named: {string.Join(", ", seenFiles)} (expected a .csv containing 'safety')."
+                        : "Found 0 unread attachments in Inbox.";
+                    TempData["Error"] = $"Connected to inbox, but imported 0 files. {foundInfo}";
+                }
+                else
+                {
+                    TempData["Message"] = $"Email sync complete ({emails} email): {inserted} inserted, {updated} updated.";
+                }
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"IMAP Email Sync Failed: {ex.Message}";
+            }
+
+            return RedirectToAction(nameof(Safety), new { plantCode });
+        }
+
+
+
     }
 }

@@ -36,7 +36,7 @@
             <div class="mv-nav-section">Enterprise</div>
             <a asp-controller="Home" asp-action="Index"
                class="mv-nav-link @(currentController == "Home" ? "active" : "")">
-                <i class="bi bi-building"></i> High-Level SEMCO
+                <i class="bi bi-building"></i>SEMCO
             </a>
 
             <div class="mv-nav-section">Petit Jean (PTJ)</div>
@@ -60,6 +60,10 @@
                class="mv-nav-link @(currentAction == "ActiveCycles" && currentPlant == "PTJ" ? "active" : "")">
                 <i class="bi bi-stopwatch"></i> PTJ Active Cycles
             </a>
+            <a asp-controller="Plant" asp-action="Safety" asp-route-plantCode="PTJ"
+   class="mv-nav-link @(currentAction == "Safety" && currentPlant == "PTJ" ? "active" : "")">
+    <i class="bi bi-shield-check"></i> PTJ Safety (SQCDP)
+</a>
 
 
 
@@ -80,6 +84,11 @@
                class="mv-nav-link @(currentAction == "Andons" && currentPlant == "MOR" ? "active" : "")">
                 <i class="bi bi-exclamation-octagon"></i> MOR Andons & Logs
             </a>
+            <a asp-controller="Plant" asp-action="Safety" asp-route-plantCode="MOR"
+   class="mv-nav-link @(currentAction == "Safety" && currentPlant == "MOR" ? "active" : "")">
+    <i class="bi bi-shield-check"></i> MOR Safety (SQCDP)
+</a>
+
 
 
             <div class="mv-nav-section">Configuration</div>
@@ -87,6 +96,8 @@
                class="mv-nav-link @(currentController == "Admin" ? "active" : "")">
                 <i class="bi bi-sliders"></i> Operation Sequencing
             </a>
+
+
 
             <div class="mv-sidebar-footer">
                 <partial name="_LoginPartial" />

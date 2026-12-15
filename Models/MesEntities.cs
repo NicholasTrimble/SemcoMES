@@ -108,4 +108,27 @@ namespace SemcoMes.Models
         public DateTime? ResolvedAt { get; set; }
         public bool IsResolved { get; set; } = false;
     }
+
+    public class SafetyIncident
+    {
+        public int Id { get; set; }
+        public int IncidentNumber { get; set; }
+        public DateTime DateOccurred { get; set; }
+        public string PlantCode { get; set; } = string.Empty;      // PTJ, MOR, ROA, COL
+        public string Shift { get; set; } = string.Empty;
+        public string EmployeeName { get; set; } = string.Empty;
+        public string Department { get; set; } = string.Empty;
+        public string AreaLocation { get; set; } = string.Empty;
+        public string CausedBy { get; set; } = string.Empty;
+        public string IncidentCategory { get; set; } = string.Empty; // Injury vs P.A.I.N/Near Miss
+        public string Severity { get; set; } = string.Empty;         // Recordable, LTI, First Aid, Near Miss, PAIN Form
+        public string InjuryType { get; set; } = string.Empty;
+        public string BodyPart { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string RootCause { get; set; } = string.Empty;
+        public DateTime? LostTimeDate { get; set; }
+        public DateTime ImportedAt { get; set; } = DateTime.UtcNow;
+    }
+
+
 }

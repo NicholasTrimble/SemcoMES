@@ -26,6 +26,9 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 builder.Services.AddScoped<SemcoMes.Services.EpicorSyncService>();
 builder.Services.AddMemoryCache();
 builder.Services.AddHostedService<SemcoMes.Services.ActiveCycleBackgroundService>();
+builder.Services.AddScoped<SemcoMes.Services.SafetySyncService>();
+builder.Services.AddSingleton<SemcoMes.Services.SafetyEmailBackgroundService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<SemcoMes.Services.SafetyEmailBackgroundService>());
 
 
 
