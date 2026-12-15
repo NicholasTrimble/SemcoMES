@@ -56,6 +56,11 @@
                class="mv-nav-link @(currentAction == "Andons" && currentPlant == "PTJ" ? "active" : "")">
                 <i class="bi bi-exclamation-octagon"></i> PTJ Andons & Logs
             </a>
+            <a asp-controller="Plant" asp-action="ActiveCycles" asp-route-plantCode="PTJ"
+               class="mv-nav-link @(currentAction == "ActiveCycles" && currentPlant == "PTJ" ? "active" : "")">
+                <i class="bi bi-stopwatch"></i> PTJ Active Cycles
+            </a>
+
 
 
             <div class="mv-nav-section">Morrilton (MOR)</div>

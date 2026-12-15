@@ -24,6 +24,9 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 
 
 builder.Services.AddScoped<SemcoMes.Services.EpicorSyncService>();
+builder.Services.AddMemoryCache();
+builder.Services.AddHostedService<SemcoMes.Services.ActiveCycleBackgroundService>();
+
 
 
 builder.Services.AddHttpClient();

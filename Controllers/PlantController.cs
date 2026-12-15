@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using SemcoMes.Data;
 using SemcoMes.Hubs;
 using SemcoMes.Models;
@@ -13,12 +14,18 @@ namespace SemcoMes.Controllers
         private readonly ApplicationDbContext _db;
         private readonly IHubContext<ShopFloorHub> _hub;
         private readonly EpicorSyncService _epicor;
+        private readonly IMemoryCache _cache;
 
-        public PlantController(ApplicationDbContext db, IHubContext<ShopFloorHub> hub, EpicorSyncService epicor)
+        public PlantController(
+            ApplicationDbContext db,
+            IHubContext<ShopFloorHub> hub,
+            EpicorSyncService epicor,
+            IMemoryCache cache)
         {
             _db = db;
             _hub = hub;
             _epicor = epicor;
+            _cache = cache;
         }
 
         // GET: /Plant/Dashboard?plantCode=PTJ
@@ -132,7 +139,6 @@ namespace SemcoMes.Controllers
             return RedirectToAction(nameof(Dashboard));
         }
 
-
         // POST: Delete a single Andon log entry (e.g., test alerts)
         [HttpPost]
         public async Task<IActionResult> DeleteAndon(int alertId)
@@ -240,6 +246,40 @@ namespace SemcoMes.Controllers
             return RedirectToAction(nameof(Dashboard), new { plantCode });
         }
 
+        // GET: /Plant/ActiveCycles?plantCode=PTJ
+        public async Task<IActionResult> ActiveCycles(string plantCode = "PTJ")
+        {
+            plantCode = plantCode.ToUpper();
+            if (plantCode != "PTJ")
+            {
+                TempData["Message"] = "Live Active Cycle tracking is currently configured for PTJ only.";
+                return RedirectToAction(nameof(Dashboard), new { plantCode });
+            }
 
+            if (!_cache.TryGetValue(ActiveCycleBackgroundService.PtjCacheKey, out List<ActiveCycleSlotViewModel>? slots) || slots == null)
+            {
+                slots = await _epicor.FetchPtjActiveCyclesAsync();
+                _cache.Set(ActiveCycleBackgroundService.PtjCacheKey, slots, TimeSpan.FromMinutes(10));
+                _cache.Set(ActiveCycleBackgroundService.PtjCacheKey + "_UPDATED", DateTime.Now);
+            }
+
+            ViewBag.LastUpdated = _cache.Get<DateTime?>(ActiveCycleBackgroundService.PtjCacheKey + "_UPDATED") ?? DateTime.Now;
+            return View(slots);
+        }
+
+        // GET: /Plant/GetActiveCyclesJson (used by live 2-min poll)
+        [HttpGet]
+        public async Task<IActionResult> GetActiveCyclesJson()
+        {
+            if (!_cache.TryGetValue(ActiveCycleBackgroundService.PtjCacheKey, out List<ActiveCycleSlotViewModel>? slots) || slots == null)
+            {
+                slots = await _epicor.FetchPtjActiveCyclesAsync();
+                _cache.Set(ActiveCycleBackgroundService.PtjCacheKey, slots, TimeSpan.FromMinutes(10));
+                _cache.Set(ActiveCycleBackgroundService.PtjCacheKey + "_UPDATED", DateTime.Now);
+            }
+
+            var updated = _cache.Get<DateTime?>(ActiveCycleBackgroundService.PtjCacheKey + "_UPDATED") ?? DateTime.Now;
+            return Json(new { updated = updated.ToString("hh:mm:ss tt"), slots });
+        }
     }
 }

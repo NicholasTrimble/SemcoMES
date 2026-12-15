@@ -48,6 +48,28 @@ namespace SemcoMes.Services
         public string? JobMtl_Description { get; set; }
     }
 
+    public class EpicorActiveCycleDto
+    {
+        public bool LaborDtl_ActiveTrans { get; set; }
+        public string? LaborDtl_OpCode { get; set; }
+        public string? LaborDtl_JobNum { get; set; }
+        public string? LaborDtl_EmployeeNum { get; set; }
+        public decimal Calculated_ActiveMinutes { get; set; }
+        public int? LaborDtl_ClockInMInute { get; set; }
+    }
+
+    public class ActiveCycleSlotViewModel
+    {
+        public string Operation { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string JobNum { get; set; } = string.Empty;
+        public string OperationJob { get; set; } = string.Empty;
+        public string EmployeeNum { get; set; } = string.Empty;
+        public int ActiveMinutes { get; set; }
+        public int OperationOrder { get; set; }
+        public bool HasActiveJob => !string.IsNullOrEmpty(JobNum);
+    }
+
     public class EpicorSyncService
     {
         private readonly ApplicationDbContext _db;
@@ -79,6 +101,82 @@ namespace SemcoMes.Services
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", authToken);
 
             return client;
+        }
+
+        // Fetches active cycles from Epicor for PTJ plant and returns a list of slots with job/employee info
+        public async Task<List<ActiveCycleSlotViewModel>> FetchPtjActiveCyclesAsync()
+        {
+            var opCatalog = new (string Op, int Order, string Desc)[]
+            {
+                ("OP100", 100, "BASE/FRAME"),
+                ("OP200", 200, "PANELS/ELCAB"),
+                ("OP300", 300, "FAN WALL"),
+                ("OP350", 350, "CONDUIT/SENSOR"),
+                ("OP400", 400, "UNIT WIRING"),
+                ("OP450", 450, "ELCAB WIRING"),
+                ("OP500", 500, "ROOF/FILTER"),
+                ("OP800", 800, "TESTING/QUALITY CHECKS"),
+                ("OP900", 900, "SHIPPING")
+            };
+
+            var validOps = opCatalog.ToDictionary(x => x.Op, x => x);
+
+            using var client = CreateEpicorClient();
+            var response = await client.GetAsync("Active_Cycle");
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+            var envelope = JsonSerializer.Deserialize<EpicorBaqEnvelope<EpicorActiveCycleDto>>(json, _jsonOpts);
+            var rows = envelope?.Value ?? new List<EpicorActiveCycleDto>();
+
+            // Keep FIRST active employee clock-in per operation (lowest ClockInMInute)
+            var earliestByOp = new Dictionary<string, (EpicorActiveCycleDto Row, int ClockInMin)>();
+
+            foreach (var item in rows)
+            {
+                if (!item.LaborDtl_ActiveTrans) continue;
+
+                var op = (item.LaborDtl_OpCode ?? "").Trim().ToUpper();
+                if (op == "OP550") op = "OP450"; // Rename Epicor OP550 -> OP450
+
+                if (!validOps.ContainsKey(op)) continue;
+
+                int clockInMin = item.LaborDtl_ClockInMInute ?? int.MaxValue;
+
+                if (!earliestByOp.TryGetValue(op, out var existing) || clockInMin < existing.ClockInMin)
+                {
+                    earliestByOp[op] = (item, clockInMin);
+                }
+            }
+
+            return opCatalog.Select(slot =>
+            {
+                if (earliestByOp.TryGetValue(slot.Op, out var match))
+                {
+                    var jobNum = (match.Row.LaborDtl_JobNum ?? "").Trim();
+                    return new ActiveCycleSlotViewModel
+                    {
+                        Operation = slot.Op,
+                        Description = slot.Desc,
+                        JobNum = jobNum,
+                        OperationJob = $"{slot.Op}:{jobNum}",
+                        EmployeeNum = (match.Row.LaborDtl_EmployeeNum ?? "").Trim(),
+                        ActiveMinutes = (int)Math.Round(match.Row.Calculated_ActiveMinutes),
+                        OperationOrder = slot.Order
+                    };
+                }
+
+                return new ActiveCycleSlotViewModel
+                {
+                    Operation = slot.Op,
+                    Description = slot.Desc,
+                    JobNum = "",
+                    OperationJob = $"{slot.Op}:NO ACTIVE JOB",
+                    EmployeeNum = "",
+                    ActiveMinutes = 0,
+                    OperationOrder = slot.Order
+                };
+            }).ToList();
         }
 
         // Step 1: Pulls open jobs for PTJ (Mevisio_Jobs) or MOR (Mevisio_JobsMOR)

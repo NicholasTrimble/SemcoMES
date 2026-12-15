@@ -1,0 +1,494 @@
+@model List<SemcoMes.Services.ActiveCycleSlotViewModel>
+@{
+    ViewData["Title"] = "PTJ — Active Cycle Routing Monitor";
+    DateTime lastUpdated = ViewBag.LastUpdated ?? DateTime.Now;
+
+    var activeSlots = Model.Where(x => x.HasActiveJob).ToList();
+    var bottleneck = activeSlots.OrderByDescending(x => x.ActiveMinutes).FirstOrDefault();
+    int avgMinutes = activeSlots.Any() ? (int)Math.Round(activeSlots.Average(x => x.ActiveMinutes)) : 0;
+    int overTargetCount = activeSlots.Count(x => x.ActiveMinutes >= 180);
+}
+
+<style>
+    .eng-mono {
+        font-family: 'Consolas', 'Cascadia Code', 'Courier New', monospace;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Technical Engineering Telemetry Strip (Replaces generic SaaS KPI boxes) */
+    .semco-spec-bar {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        background: #FFFFFF;
+        border: 1px solid #94A3B8;
+        border-top: 3px solid #5E4F32;
+        margin-bottom: 20px;
+    }
+
+    .semco-spec-cell {
+        padding: 12px 16px;
+        border-right: 1px solid #CBD5E1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .semco-spec-cell:last-child {
+        border-right: none;
+    }
+
+    .semco-spec-label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.9px;
+        color: #475569;
+        margin-bottom: 4px;
+    }
+
+    .semco-spec-val {
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #0F172A;
+        line-height: 1.1;
+    }
+
+    /* Assembly Line Sequence Schematic */
+    .line-schematic-wrap {
+        background: #1E242B;
+        border: 1px solid #0F172A;
+        padding: 18px;
+        margin-bottom: 22px;
+    }
+
+    .line-schematic-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+    }
+
+    .op-bay {
+        background: #28303A;
+        border: 1px solid #3E4856;
+        border-left: 5px solid #64748B;
+        padding: 12px 14px;
+        color: #F8FAFC;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .op-bay.bay-target {
+        border-left-color: #22C55E;
+    }
+
+    .op-bay.bay-warn {
+        border-left-color: #F59E0B;
+        background: #2F2C24;
+    }
+
+    .op-bay.bay-over {
+        border-left-color: #EF4444;
+        background: #332224;
+    }
+
+    .op-bay.bay-idle {
+        border-left-color: #475569;
+        opacity: 0.72;
+    }
+
+    .op-bay-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 6px;
+        margin-bottom: 10px;
+    }
+
+    .op-code-tag {
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: #E5C98B;
+    }
+
+    .op-state-flag {
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        padding: 2px 6px;
+        text-transform: uppercase;
+        border: 1px solid transparent;
+    }
+
+    .flag-target { color: #4ADE80; border-color: rgba(74, 222, 128, 0.35); background: rgba(22, 101, 52, 0.35); }
+    .flag-warn   { color: #FBBF24; border-color: rgba(251, 191, 36, 0.35); background: rgba(146, 64, 14, 0.35); }
+    .flag-over   { color: #F87171; border-color: rgba(248, 113, 113, 0.45); background: rgba(153, 27, 27, 0.45); }
+    .flag-idle   { color: #94A3B8; border-color: rgba(148, 163, 184, 0.25); background: rgba(30, 41, 59, 0.5); }
+
+    /* Industrial Segmented Scale Bar */
+    .ind-meter {
+        height: 6px;
+        background: #161B22;
+        border: 1px solid #3E4856;
+        position: relative;
+        margin-top: 10px;
+    }
+
+    .ind-meter-fill {
+        height: 100%;
+        transition: width 0.35s ease;
+    }
+
+    .ind-tick-180 {
+        position: absolute;
+        left: 60%;
+        top: -3px;
+        bottom: -3px;
+        width: 1px;
+        background: #FBBF24;
+    }
+
+    .ind-tick-275 {
+        position: absolute;
+        left: 91.6%;
+        top: -3px;
+        bottom: -3px;
+        width: 1px;
+        background: #EF4444;
+    }
+
+    /* Engineering Data Sheet Table */
+    .semco-datasheet {
+        background: #FFFFFF;
+        border: 1px solid #94A3B8;
+    }
+
+    .semco-datasheet-header {
+        background: #2B323C;
+        color: #FFFFFF;
+        padding: 10px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #7D6B43;
+    }
+</style>
+
+<div class="mes-page-header">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="badge bg-dark rounded-0 px-2 py-1 eng-mono">FACILITY: PTJ</span>
+            <span class="mv-micro-label">EPICOR BAQ: ACTIVE_CYCLE • POLL INTERVAL: 120s</span>
+        </div>
+        <h1 class="mes-page-title">Petit Jean — Assembly Line Cycle & Takt Monitor</h1>
+        <p class="mes-page-subtitle">Live operation times</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="bg-white border border-secondary-subtle px-3 py-2 eng-mono text-dark" id="lastSyncBadge" style="font-size: 0.8rem;">
+            <i class="bi bi-arrow-repeat text-success me-1"></i>SYNC: @lastUpdated.ToString("HH:mm:ss")
+        </span>
+        <button type="button" class="btn btn-outline-dark rounded-0 fw-semibold" onclick="refreshActiveCycles()">
+            <i class="bi bi-arrow-clockwise me-1"></i> Poll Now
+        </button>
+        <a asp-action="Dashboard" asp-route-plantCode="PTJ" class="btn btn-fg-primary rounded-0">
+            <i class="bi bi-arrow-left me-1"></i> PTJ Dispatch
+        </a>
+    </div>
+</div>
+
+<!-- 1. ENGINEERING SPEC & LINE TELEMETRY BAR -->
+<div class="semco-spec-bar">
+    <div class="semco-spec-cell">
+        <span class="semco-spec-label">Active Bays</span>
+        <span class="semco-spec-val eng-mono" id="kpiActiveCount">@activeSlots.Count / @Model.Count</span>
+    </div>
+    <div class="semco-spec-cell">
+        <span class="semco-spec-label">Critical Bottleneck</span>
+        <div class="d-flex align-items-baseline justify-content-between">
+            <span class="semco-spec-val eng-mono @(bottleneck != null && bottleneck.ActiveMinutes >= 275 ? "text-danger" : "")" id="kpiBottleneckVal">
+                @(bottleneck != null ? $"{bottleneck.ActiveMinutes} MIN" : "NONE")
+            </span>
+            <span class="fw-bold text-secondary eng-mono" style="font-size: 0.85rem;" id="kpiBottleneckOp">@(bottleneck?.Operation ?? "--")</span>
+        </div>
+    </div>
+    <div class="semco-spec-cell">
+        <span class="semco-spec-label">Line Avg Cycle</span>
+        <span class="semco-spec-val eng-mono" id="kpiAvgVal">@avgMinutes MIN</span>
+    </div>
+    <div class="semco-spec-cell">
+        <span class="semco-spec-label">Takt Threshold</span>
+        <span class="semco-spec-val eng-mono">180 MIN</span>
+    </div>
+    <div class="semco-spec-cell">
+        <span class="semco-spec-label">Bays ≥ 180 Min</span>
+        <span class="semco-spec-val eng-mono @(overTargetCount > 0 ? "text-danger" : "text-success")" id="kpiOverCount">
+            @overTargetCount
+        </span>
+    </div>
+</div>
+
+<!-- 2. ASSEMBLY LINE ROUTING SCHEMATIC (OP100 -> OP900) -->
+<div class="line-schematic-wrap">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 pb-2 border-bottom border-secondary border-opacity-50">
+        <div class="d-flex align-items-center gap-2">
+            <span class="text-uppercase fw-bold text-white" style="font-size: 0.75rem; letter-spacing: 1px;">
+                <i class="bi bi-diagram-3-fill text-warning me-2"></i>PTJ Assembly Routing Sequence (OP100 → OP900)
+            </span>
+        </div>
+        <div class="d-flex gap-3 text-light eng-mono" style="font-size: 0.72rem;">
+            <span><span style="color:#4ADE80;">■</span> <180m NOMINAL</span>
+            <span><span style="color:#FBBF24;">■</span> 180–274m CAUTION</span>
+            <span><span style="color:#F87171;">■</span> 275m+ BOTTLENECK</span>
+        </div>
+    </div>
+
+    <div class="line-schematic-grid" id="stationGrid">
+        @foreach (var slot in Model)
+        {
+            string bayClass = !slot.HasActiveJob ? "bay-idle"
+                            : slot.ActiveMinutes >= 275 ? "bay-over"
+                            : slot.ActiveMinutes >= 180 ? "bay-warn"
+                            : "bay-target";
+
+            string flagClass = !slot.HasActiveJob ? "flag-idle"
+                             : slot.ActiveMinutes >= 275 ? "flag-over"
+                             : slot.ActiveMinutes >= 180 ? "flag-warn"
+                             : "flag-target";
+
+            string flagText = !slot.HasActiveJob ? "IDLE"
+                            : slot.ActiveMinutes >= 275 ? "OVER TAKT"
+                            : slot.ActiveMinutes >= 180 ? "CAUTION"
+                            : "NOMINAL";
+
+            string barColor = slot.ActiveMinutes >= 275 ? "#EF4444"
+                            : slot.ActiveMinutes >= 180 ? "#F59E0B"
+                            : "#22C55E";
+
+            int pct = slot.HasActiveJob ? Math.Min(100, (int)Math.Round((slot.ActiveMinutes / 300.0) * 100)) : 0;
+            int hrs = slot.ActiveMinutes / 60;
+            int rem = slot.ActiveMinutes % 60;
+            string hhmm = $"{hrs:D2}h {rem:D2}m";
+
+            <div class="op-bay @bayClass">
+                <div>
+                    <div class="op-bay-header">
+                        <div>
+                            <span class="op-code-tag eng-mono">@slot.Operation</span>
+                            <span class="text-light opacity-75 ms-2" style="font-size: 0.72rem; font-weight: 600;">@slot.Description</span>
+                        </div>
+                        <span class="op-state-flag eng-mono @flagClass">@flagText</span>
+                    </div>
+
+                    @if (slot.HasActiveJob)
+                    {
+                        <div class="d-flex justify-content-between align-items-end">
+                            <div>
+                                <div class="text-uppercase" style="font-size: 0.64rem; color: #94A3B8; letter-spacing: 0.6px;">ELAPSED CYCLE</div>
+                                <div class="eng-mono fw-bold fs-3 lh-1 text-white">
+                                    @slot.ActiveMinutes<span class="fs-6 fw-normal text-secondary ms-1">m</span>
+                                </div>
+                                <div class="eng-mono text-secondary mt-1" style="font-size: 0.72rem;">(@hhmm)</div>
+                            </div>
+                            <div class="text-end eng-mono">
+                                <div style="font-size: 0.64rem; color: #94A3B8;">JOB ORDER</div>
+                                <div class="fw-bold text-info" style="font-size: 0.88rem;">@slot.JobNum</div>
+                                <div class="text-light opacity-75 mt-1" style="font-size: 0.74rem;">LEAD EMP: #@slot.EmployeeNum</div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="py-3 eng-mono text-secondary" style="font-size: 0.78rem;">
+                            NO ACTIVE LABOR CLOCKED IN
+                        </div>
+                    }
+                </div>
+
+                <div>
+                    <div class="ind-meter">
+                        <div class="ind-tick-180" title="180m Takt Limit"></div>
+                        <div class="ind-tick-275" title="275m Critical Limit"></div>
+                        <div class="ind-meter-fill" style="width: @(pct)%; background-color: @barColor;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between eng-mono text-secondary mt-1" style="font-size: 0.62rem;">
+                        <span>0m</span>
+                        <span style="margin-left: 36%;">180m</span>
+                        <span>275m+</span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- 3. SHOP FLOOR TRAVELER / LABOR LOG TABLE -->
+<div class="semco-datasheet">
+    <div class="semco-datasheet-header">
+        <span class="mv-micro-label text-white mb-0">
+            <i class="bi bi-table text-warning me-2"></i>Active Operation Labor Traveler (First Clock-In)
+        </span>
+        <span class="eng-mono" style="font-size: 0.75rem; color: #E5C98B;" id="tableCountBadge">
+            RECORDS: @activeSlots.Count
+        </span>
+    </div>
+    <div class="table-responsive">
+        <table class="table mv-table align-middle mb-0" id="activeCycleTable">
+            <thead>
+                <tr>
+                    <th>Op Code</th>
+                    <th>Work Center / Description</th>
+                    <th>Job Number</th>
+                    <th>First Employee #</th>
+                    <th>Elapsed Time</th>
+                    <th class="text-end">Takt Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var slot in activeSlots)
+                {
+                    string statusText = slot.ActiveMinutes >= 275 ? "OVER TAKT (+275m)"
+                                      : slot.ActiveMinutes >= 180 ? "CAUTION (180–274m)"
+                                      : "NOMINAL (<180m)";
+                    string textClass = slot.ActiveMinutes >= 275 ? "text-danger fw-bold"
+                                     : slot.ActiveMinutes >= 180 ? "text-warning fw-bold"
+                                     : "text-success fw-bold";
+                    int hrs = slot.ActiveMinutes / 60;
+                    int rem = slot.ActiveMinutes % 60;
+
+                    <tr>
+                        <td class="fw-bold eng-mono text-dark">@slot.Operation</td>
+                        <td class="text-muted fw-semibold">@slot.Description</td>
+                        <td class="fw-bold eng-mono text-primary">@slot.JobNum</td>
+                        <td class="eng-mono fw-semibold">#@slot.EmployeeNum</td>
+                        <td class="eng-mono fw-bold">
+                            @slot.ActiveMinutes min
+                            <span class="text-muted fw-normal ms-1">(@($"{hrs:D2}h {rem:D2}m"))</span>
+                        </td>
+                        <td class="text-end eng-mono @textClass" style="font-size: 0.78rem;">@statusText</td>
+                    </tr>
+                }
+                @if (!activeSlots.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4 eng-mono">
+                            NO ACTIVE LABOR TRANSACTIONS RETURNED FROM EPICOR ACTIVE_CYCLE BAQ.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function renderDashboard(payload) {
+            document.getElementById('lastSyncBadge').innerHTML =
+                `<i class="bi bi-arrow-repeat text-success me-1"></i>SYNC: ${payload.updated}`;
+
+            const slots = payload.slots;
+            const active = slots.filter(s => s.hasActiveJob);
+            const bottleneck = [...active].sort((a, b) => b.activeMinutes - a.activeMinutes)[0];
+            const avg = active.length ? Math.round(active.reduce((sum, s) => sum + s.activeMinutes, 0) / active.length) : 0;
+            const overCount = active.filter(s => s.activeMinutes >= 180).length;
+
+            document.getElementById('kpiActiveCount').textContent = `${active.length} / ${slots.length}`;
+            const bnVal = document.getElementById('kpiBottleneckVal');
+            bnVal.textContent = bottleneck ? `${bottleneck.activeMinutes} MIN` : 'NONE';
+            bnVal.className = `semco-spec-val eng-mono ${bottleneck && bottleneck.activeMinutes >= 275 ? 'text-danger' : ''}`;
+            document.getElementById('kpiBottleneckOp').textContent = bottleneck ? bottleneck.operation : '--';
+            document.getElementById('kpiAvgVal').textContent = `${avg} MIN`;
+
+            const overEl = document.getElementById('kpiOverCount');
+            overEl.textContent = overCount;
+            overEl.className = `semco-spec-val eng-mono ${overCount > 0 ? 'text-danger' : 'text-success'}`;
+            document.getElementById('tableCountBadge').textContent = `RECORDS: ${active.length}`;
+
+            document.getElementById('stationGrid').innerHTML = slots.map(s => {
+                const bayClass = !s.hasActiveJob ? 'bay-idle' : s.activeMinutes >= 275 ? 'bay-over' : s.activeMinutes >= 180 ? 'bay-warn' : 'bay-target';
+                const flagClass = !s.hasActiveJob ? 'flag-idle' : s.activeMinutes >= 275 ? 'flag-over' : s.activeMinutes >= 180 ? 'flag-warn' : 'flag-target';
+                const flagText = !s.hasActiveJob ? 'IDLE' : s.activeMinutes >= 275 ? 'OVER TAKT' : s.activeMinutes >= 180 ? 'CAUTION' : 'NOMINAL';
+                const barColor = s.activeMinutes >= 275 ? '#EF4444' : s.activeMinutes >= 180 ? '#F59E0B' : '#22C55E';
+                const pct = s.hasActiveJob ? Math.min(100, Math.round((s.activeMinutes / 300.0) * 100)) : 0;
+                const hrs = String(Math.floor(s.activeMinutes / 60)).padStart(2, '0');
+                const rem = String(s.activeMinutes % 60).padStart(2, '0');
+
+                const bodyHtml = s.hasActiveJob
+                    ? `<div class="d-flex justify-content-between align-items-end">
+                            <div>
+                                <div class="text-uppercase" style="font-size: 0.64rem; color: #94A3B8; letter-spacing: 0.6px;">ELAPSED CYCLE</div>
+                                <div class="eng-mono fw-bold fs-3 lh-1 text-white">
+                                    ${s.activeMinutes}<span class="fs-6 fw-normal text-secondary ms-1">m</span>
+                                </div>
+                                <div class="eng-mono text-secondary mt-1" style="font-size: 0.72rem;">(${hrs}h ${rem}m)</div>
+                            </div>
+                            <div class="text-end eng-mono">
+                                <div style="font-size: 0.64rem; color: #94A3B8;">JOB ORDER</div>
+                                <div class="fw-bold text-info" style="font-size: 0.88rem;">${s.jobNum}</div>
+                                <div class="text-light opacity-75 mt-1" style="font-size: 0.74rem;">LEAD EMP: #${s.employeeNum}</div>
+                            </div>
+                       </div>`
+                    : `<div class="py-3 eng-mono text-secondary" style="font-size: 0.78rem;">
+                            NO ACTIVE LABOR CLOCKED IN
+                       </div>`;
+
+                return `<div class="op-bay ${bayClass}">
+                    <div>
+                        <div class="op-bay-header">
+                            <div>
+                                <span class="op-code-tag eng-mono">${s.operation}</span>
+                                <span class="text-light opacity-75 ms-2" style="font-size: 0.72rem; font-weight: 600;">${s.description}</span>
+                            </div>
+                            <span class="op-state-flag eng-mono ${flagClass}">${flagText}</span>
+                        </div>
+                        ${bodyHtml}
+                    </div>
+                    <div>
+                        <div class="ind-meter">
+                            <div class="ind-tick-180" title="180m Takt Limit"></div>
+                            <div class="ind-tick-275" title="275m Critical Limit"></div>
+                            <div class="ind-meter-fill" style="width: ${pct}%; background-color: ${barColor};"></div>
+                        </div>
+                        <div class="d-flex justify-content-between eng-mono text-secondary mt-1" style="font-size: 0.62rem;">
+                            <span>0m</span>
+                            <span style="margin-left: 36%;">180m</span>
+                            <span>275m+</span>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            const tbody = document.querySelector('#activeCycleTable tbody');
+            if (!active.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4 eng-mono">NO ACTIVE LABOR TRANSACTIONS RETURNED FROM EPICOR ACTIVE_CYCLE BAQ.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = active.map(s => {
+                const statusText = s.activeMinutes >= 275 ? 'OVER TAKT (+275m)' : s.activeMinutes >= 180 ? 'CAUTION (180–274m)' : 'NOMINAL (<180m)';
+                const textClass = s.activeMinutes >= 275 ? 'text-danger fw-bold' : s.activeMinutes >= 180 ? 'text-warning fw-bold' : 'text-success fw-bold';
+                const hrs = String(Math.floor(s.activeMinutes / 60)).padStart(2, '0');
+                const rem = String(s.activeMinutes % 60).padStart(2, '0');
+
+                return `<tr>
+                    <td class="fw-bold eng-mono text-dark">${s.operation}</td>
+                    <td class="text-muted fw-semibold">${s.description}</td>
+                    <td class="fw-bold eng-mono text-primary">${s.jobNum}</td>
+                    <td class="eng-mono fw-semibold">#${s.employeeNum}</td>
+                    <td class="eng-mono fw-bold">${s.activeMinutes} min <span class="text-muted fw-normal ms-1">(${hrs}h ${rem}m)</span></td>
+                    <td class="text-end eng-mono ${textClass}" style="font-size: 0.78rem;">${statusText}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        async function refreshActiveCycles() {
+            const res = await fetch('/Plant/GetActiveCyclesJson');
+            if (!res.ok) return;
+            const payload = await res.json();
+            renderDashboard(payload);
+        }
+
+        setInterval(refreshActiveCycles, 120000);
+    </script>
+}
