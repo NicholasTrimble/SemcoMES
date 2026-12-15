@@ -34,7 +34,7 @@ Managing daily production across multiple facilities often means jumping between
 * Active alerts highlight immediately on the plant board and broadcast via SignalR so supervisors can respond quickly.
 * Supervisors shut off alerts by logging a structured root cause resolution, keeping an auditable history of resolved downtime events across shifts.
 
-![Active Andon Alerts](images/Andons.png)
+![Active Andon Alerts](Images/Andons.png)
 
 ![Resolved Andon Root Cause Logs](Images/Andon_Logs.png)
 
